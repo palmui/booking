@@ -18,7 +18,7 @@ test('week navigation, disabled dates, slot selection and confirmation use curre
 });
 test('month view and external updates preserve the public selection without emitting; destroy preserves host',async({page})=>{
  await page.evaluate(()=>window.api.booking.update({view:'month'}));
- await expect(page.locator('.palm-ui-appointment-booking .sdp-calendar')).toBeVisible();
+ await expect(page.locator('.palm-ui-appointment-booking .sdp-calendar__day').first()).toBeVisible();
  await page.evaluate(()=>window.api.booking.update({value:{date:'2026-07-16',slotId:'a'}}));
  await expect(page.getByRole('radio',{name:'11:00'})).toBeChecked();
  await page.evaluate(()=>window.api.booking.update({view:'week',error:'Unavailable',showConfirm:false}));
