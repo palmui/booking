@@ -1,0 +1,143 @@
+.palm-ui-time-slots {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  container-type: inline-size;
+}
+
+.palm-ui-time-slots legend,
+.palm-ui-appointment-booking__heading {
+  margin: 0;
+  padding: 0;
+  color: var(--palm-color-text-primary);
+  font-size: var(--palm-font-size-base);
+  font-weight: var(--palm-font-weight-semibold);
+}
+
+.palm-ui-time-slots__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--palm-ui-time-slots-columns, 3), minmax(0, 1fr));
+  gap: var(--palm-space-2);
+  margin-block-start: var(--palm-space-3);
+}
+
+.palm-ui-time-slots[data-layout="list"] .palm-ui-time-slots__grid { grid-template-columns: minmax(0, 1fr); }
+.palm-ui-time-slots__option { position: relative; display: grid; min-inline-size: 0; cursor: pointer; }
+.palm-ui-time-slots__option input { position: absolute; z-index: 1; inset: 0; margin: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: inherit; }
+.palm-ui-time-slots__card {
+  position: relative;
+  display: flex;
+  min-block-size: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  padding: var(--palm-space-1) var(--palm-space-2);
+  border: var(--palm-control-border-width) solid var(--palm-color-border-field-filled);
+  border-radius: var(--palm-radius-control);
+  background: var(--palm-color-bg-field-card);
+  color: var(--palm-color-text-primary);
+  font-size: var(--palm-font-size-sm);
+  line-height: var(--palm-font-leading-tight);
+  transition: background-color var(--palm-motion-duration-fast), border-color var(--palm-motion-duration-fast);
+}
+.palm-ui-time-slots__content { display: grid; min-inline-size: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.palm-ui-time-slots__content small, .palm-ui-time-slots__empty { color: var(--palm-color-text-secondary); font-size: var(--palm-font-size-xs); }
+.palm-ui-time-slots__empty { margin: var(--palm-space-3) 0 0; }
+.palm-ui-time-slots__check {
+  position: absolute;
+  inset-inline-end: var(--palm-space-2);
+  inset-block: 0;
+  margin-block: auto;
+  color: var(--palm-color-accent-text);
+  visibility: hidden;
+  pointer-events: none;
+}
+.palm-ui-time-slots__option :checked + .palm-ui-time-slots__card {
+  padding-inline-end: calc(16px + var(--palm-space-2) + var(--palm-space-1));
+  border-color: var(--palm-color-accent-default);
+  background: var(--palm-color-tone-accent-soft);
+}
+.palm-ui-time-slots__option :checked + .palm-ui-time-slots__card .palm-ui-time-slots__check { visibility: visible; }
+.palm-ui-time-slots[data-variant="solid"] :checked:enabled + .palm-ui-time-slots__card {
+  background: var(--palm-color-accent-default);
+  color: var(--palm-color-accent-on);
+}
+.palm-ui-time-slots[data-variant="solid"] :checked:enabled + .palm-ui-time-slots__card :is(.palm-ui-time-slots__check, small) { color: inherit; }
+.palm-ui-time-slots__option :disabled + .palm-ui-time-slots__card { border-color: var(--palm-color-border-subtle); color: var(--palm-color-text-muted); background: transparent; }
+.palm-ui-time-slots__option :disabled + .palm-ui-time-slots__card small { color: inherit; }
+.palm-ui-time-slots__option:has(:disabled) { cursor: not-allowed; }
+.palm-ui-time-slots__option :focus-visible + .palm-ui-time-slots__card,
+.palm-ui-appointment-booking button:focus-visible { outline: var(--palm-control-indicator-width) solid var(--palm-field-focus); outline-offset: calc(-1 * var(--palm-control-border-width)); }
+@media (forced-colors: none) {
+  .palm-ui-time-slots[data-variant="solid"] :checked:focus-visible + .palm-ui-time-slots__card { outline-color: var(--palm-color-accent-on); }
+}
+@media (hover: hover) {
+  .palm-ui-time-slots__option:hover :not(:disabled, :checked) + .palm-ui-time-slots__card { background: var(--palm-color-bg-row-hover); }
+}
+@container (max-width: 280px) {
+  .palm-ui-time-slots__grid { grid-template-columns: repeat(min(2, var(--palm-ui-time-slots-columns, 3)), minmax(0, 1fr)); }
+}
+@container (min-width: 281px) and (max-width: 450px) {
+  .palm-ui-time-slots__grid { grid-template-columns: repeat(min(3, var(--palm-ui-time-slots-columns, 3)), minmax(0, 1fr)); }
+}
+
+.palm-ui-appointment-booking {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--palm-space-4);
+  padding: var(--palm-space-4);
+  border: var(--palm-control-border-width) solid var(--palm-card-border);
+  border-radius: var(--palm-radius-card);
+  background: var(--palm-card-background);
+  container-type: inline-size;
+}
+.palm-ui-appointment-booking__panels { display: grid; gap: var(--palm-space-5); }
+.palm-ui-appointment-booking__date, .palm-ui-appointment-booking__time { min-inline-size: 0; }
+.palm-ui-appointment-booking__heading { margin-block-end: var(--palm-space-3); }
+.palm-ui-appointment-booking__week-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--palm-space-2); margin-block-end: var(--palm-space-2); text-align: center; font-size: var(--palm-font-size-sm); }
+.palm-ui-appointment-booking__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--palm-space-1); }
+.palm-ui-appointment-booking__days button {
+  display: grid;
+  place-items: center;
+  gap: var(--palm-space-1);
+  min-block-size: 54px;
+  min-inline-size: 0;
+  padding: var(--palm-space-1) 0;
+  border: var(--palm-control-border-width) solid var(--palm-color-border-default);
+  border-radius: var(--palm-radius-control);
+  background: var(--palm-color-bg-control);
+  color: var(--palm-color-text-secondary);
+  font: inherit;
+  font-size: var(--palm-font-size-sm);
+  cursor: pointer;
+}
+.palm-ui-appointment-booking__days button span { font-size: var(--palm-font-size-xs); }
+.palm-ui-appointment-booking__days button[aria-pressed="true"] { border-color: var(--palm-color-border-control); color: var(--palm-color-text-primary); background: var(--palm-color-bg-hover); }
+.palm-ui-appointment-booking__days button:disabled { color: var(--palm-color-text-muted); opacity: .65; cursor: not-allowed; }
+.palm-ui-appointment-booking__days button:disabled:not([aria-pressed="true"]) { border-color: transparent; background: transparent; }
+@media (hover: hover) { .palm-ui-appointment-booking__days button:hover:not(:disabled, [aria-pressed="true"]) { background: var(--palm-color-bg-hover); } }
+.palm-ui-appointment-booking__date .palm-ui-date-picker {
+  --sdp-selected-bg: var(--palm-color-bg-hover);
+  --sdp-selected-text: var(--palm-color-text-primary);
+}
+.palm-ui-appointment-booking__date .sdp-calendar__day.is-selected {
+  box-shadow: inset 0 0 0 var(--palm-control-border-width) var(--palm-color-border-control);
+}
+.palm-ui-appointment-booking__summary { color: var(--palm-color-text-secondary); font-size: var(--palm-font-size-sm); overflow-wrap: anywhere; }
+.palm-ui-appointment-booking__summary strong { display: block; color: var(--palm-color-text-primary); }
+.palm-ui-appointment-booking__footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--palm-space-3); padding-block-start: var(--palm-space-3); border-block-start: var(--palm-control-border-width) solid var(--palm-color-border-subtle); }
+.palm-ui-appointment-booking__footer .palm-ui-button { margin-inline-start: auto; }
+.palm-ui-appointment-booking__error { margin: 0; color: var(--palm-field-invalid); }
+@container (min-width: 570px) {
+  .palm-ui-appointment-booking__panels { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+@container (max-width: 420px) {
+  .palm-ui-appointment-booking__footer .palm-ui-button { inline-size: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .palm-ui-time-slots__card { transition: none; } }
+@media (forced-colors: active) {
+  .palm-ui-time-slots__option :checked + .palm-ui-time-slots__card,
+  .palm-ui-appointment-booking button[aria-pressed="true"] { outline: 1px solid Highlight; }
+}
