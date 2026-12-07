@@ -4,7 +4,7 @@ test('slots use native radio keyboard and external form submission/reset',async(
  const a=page.getByRole('radio',{name:'09:00'}),b=page.getByRole('radio',{name:'10:00'}),c=page.getByRole('radio',{name:/11:00/});
  await expect(a).toBeChecked();await expect(c).toBeDisabled();await a.focus();await page.keyboard.press('ArrowRight');await expect(b).toBeChecked();
  expect(await page.evaluate(()=>new FormData(document.querySelector('#form')).get('slot'))).toBe('b');
- await page.getByRole('button',{name:'Reset'}).click();await expect(a).toBeChecked();expect(await page.evaluate(()=>window.api.events)).toEqual(['b','a']);
+ await page.getByRole('button',{name:'Reset'}).click();await expect(a).toBeChecked();await expect.poll(()=>page.evaluate(()=>({value:window.api.binding.value,events:window.api.events}))).toEqual({value:'a',events:['b','a']});
 });
 test('silent external update and keyed reorder retain elements; destroy preserves host',async({page})=>{
  const b=page.getByRole('radio',{name:'10:00'});await b.evaluate(el=>el.dataset.identity='stable');await b.focus();
