@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/date-picker
-          ref: 7d1e4af693658586dcac09d7b3d06b1517ca08ed
+          ref: 517ccfe28ac87ef8823042c63d80fed5a7f53fdd
           path: .dependencies/date-picker
           persist-credentials: false
       - run: |

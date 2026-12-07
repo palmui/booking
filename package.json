@@ -1,7 +1,7 @@
 {
   "name": "@palmui/booking",
   "version": "0.1.0",
-  "description": "Independent civil-date appointment selection model and native time-slot controls",
+  "description": "Independent appointment availability, time-slot and booking controls",
   "type": "module",
   "license": "MIT",
   "repository": {

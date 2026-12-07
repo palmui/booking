@@ -46,3 +46,13 @@ export function bookingLabels(locale='ru',labels?:Partial<AppointmentBookingLabe
   const russian=/^ru(?:-|$)/i.test(locale);
   return {...(russian?{date:'Дата записи',time:'Время записи',previousWeek:'Предыдущая неделя',nextWeek:'Следующая неделя',empty:'Нет доступных слотов',unavailable:'Недоступно',chooseDate:'Выберите дату записи',confirm:'Подтвердить запись',pending:'Подтверждение…'}:{date:'Appointment date',time:'Appointment time',previousWeek:'Previous week',nextWeek:'Next week',empty:'No available times',unavailable:'Unavailable',chooseDate:'Choose an appointment date',confirm:'Confirm appointment',pending:'Confirming…'}),...labels};
 }
+
+/** The week viewport is independent of the selected slot. */
+export function bookingWeekBounds(index:BookingIndex,week:Date|undefined,weekStartsOn=1){
+  if(!week||!index.first||!index.last)return {previous:false,next:false};
+  return {previous:week>startOfCivilWeek(index.first,weekStartsOn),next:week<startOfCivilWeek(index.last,weekStartsOn)};
+}
+export function bookingWeekDates(week:Date|undefined):readonly {date:Date;key:string}[]{
+  if(!week)return [];
+  return Array.from({length:7},(_,i)=>shiftCivilDate(week,i)).flatMap(date=>date.getFullYear()<0||date.getFullYear()>9999?[]:[{date,key:formatCivilDate(date)}]);
+}

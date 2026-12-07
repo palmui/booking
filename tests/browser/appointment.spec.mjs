@@ -1,0 +1,31 @@
+import {test,expect} from '@playwright/test';
+test.beforeEach(async({page})=>{await page.goto('/tests/browser/appointment.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
+test('week navigation, disabled dates, slot selection and confirmation use current availability',async({page})=>{
+ const next=page.getByRole('button',{name:'Next week'}),prev=page.getByRole('button',{name:'Previous week'}),confirm=page.getByRole('button',{name:'Confirm appointment'});
+ await expect(prev).toBeDisabled();await expect(confirm).toBeDisabled();
+ await expect(page.getByRole('radio',{name:/10:00/})).toBeDisabled();
+ await page.getByRole('radio',{name:'09:00'}).check();await expect(confirm).toBeEnabled();
+ await confirm.click();expect(await page.evaluate(()=>window.api.requests)).toEqual([{date:'2026-07-14',slot:{id:'a',label:'09:00'},timeZone:'Europe/Stockholm'}]);
+ await next.click();await expect(next).toBeDisabled();await expect(prev).toBeEnabled();
+ await expect(page.locator('[data-booking-date="2026-07-20"]')).toBeDisabled();
+ await page.locator('[data-booking-date="2026-07-21"]').click();await expect(confirm).toBeDisabled();
+ await page.getByRole('radio',{name:'12:00'}).check();await expect(confirm).toBeEnabled();
+ await page.evaluate(()=>window.api.booking.update({pending:true}));
+ await expect(page.locator('.palm-ui-appointment-booking')).toHaveAttribute('aria-busy','true');
+ await expect(page.getByRole('button',{name:'Confirming…'})).toBeDisabled();
+ await page.evaluate(()=>window.api.booking.update({pending:false,days:window.api.days.slice(0,2)}));
+ await expect(confirm).toBeDisabled();expect(await page.evaluate(()=>window.api.requests.length)).toBe(1);
+});
+test('month view and external updates preserve the public selection without emitting; destroy preserves host',async({page})=>{
+ await page.evaluate(()=>window.api.booking.update({view:'month'}));
+ await expect(page.locator('.palm-ui-appointment-booking .sdp-calendar')).toBeVisible();
+ await page.evaluate(()=>window.api.booking.update({value:{date:'2026-07-16',slotId:'a'}}));
+ await expect(page.getByRole('radio',{name:'11:00'})).toBeChecked();
+ await page.evaluate(()=>window.api.booking.update({view:'week',error:'Unavailable',showConfirm:false}));
+ await expect(page.locator('[data-booking-date="2026-07-16"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('alert')).toHaveText('Unavailable');
+ await expect(page.getByRole('button',{name:'Confirm appointment'})).toHaveCount(0);
+ expect(await page.evaluate(()=>window.api.events)).toEqual([]);
+ await page.evaluate(()=>{const snapshot=window.api.booking.value;snapshot.date='invalid';window.api.booking.destroy();window.api.booking.destroy()});
+ await expect(page.locator('.palm-ui-appointment-booking')).toHaveCount(0);await expect(page.locator('#keep')).toHaveText('Keep');
+});

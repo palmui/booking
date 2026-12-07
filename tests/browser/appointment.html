@@ -1,0 +1,6 @@
+<!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Booking</title><style>body{width:700px}</style></head><body><main id="host"><span id="keep">Keep</span></main><script type="module">
+import {mountAppointmentBooking} from '../../dist/index.js';import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '@palmui/date-picker/styles.css';import '../../styles/index.css';
+const days=[{date:'2026-07-14',slots:[{id:'a',label:'09:00'},{id:'b',label:'10:00',disabled:true}]},{date:'2026-07-16',slots:[{id:'a',label:'11:00'}]},{date:'2026-07-21',slots:[{id:'a',label:'12:00'}]}];
+const events=[],requests=[],booking=mountAppointmentBooking(document.querySelector('#host'),{days,locale:'en',timeZone:'Europe/Stockholm',value:{date:'2026-07-14',slotId:null},onChange:value=>events.push(value),onConfirm:request=>requests.push(request)});
+window.api={booking,days,events,requests};document.body.dataset.ready='true';
+</script></body></html>
