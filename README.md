@@ -7,3 +7,5 @@ Load `@palmui/tokens/palm.css`, `@palmui/styles/index.css` and `@palmui/booking/
 ## Appointment booking
 
 `mountAppointmentBooking(host, options)` renders week or month availability with the same model as the Vue adapter, reusing native TimeSlots and the inline calendar. Pass `value`, `view`, `onChange` and `onConfirm`. Use `update(partial)` for silent application changes; `value` returns a defensive snapshot. Confirm only emits a validated request (including the supplied time zone), never reserves a slot remotely. Import `@palmui/date-picker/styles.css` in addition to the booking stylesheet. `destroy()` removes only the owned section and releases its children.
+
+The month view reuses the full inline Palm date field rather than a second calendar layout. It requires the date-picker dependency's editable-field exports.

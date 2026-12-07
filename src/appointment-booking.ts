@@ -1,4 +1,4 @@
-import { mountCalendarDatePicker } from '@palmui/date-picker';
+import { mountDatePickerField, type DatePickerOptions } from '@palmui/date-picker';
 import { mountTimeSlots, type TimeSlotsBinding, type NativeTimeSlotsOptions } from './time-slots.js';
 import { createBookingIndex, bookingWeek, bookingWeekBounds, bookingWeekDates, parseCivilDate, formatCivilDate, shiftCivilDate, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from './model.js';
 import type { AppointmentBookingProps, AppointmentRequest, AppointmentSelection } from './types.js';
@@ -50,7 +50,7 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
   const loader=icon(document,'M12 3a9 9 0 1 0 9 9',16,'palm-ui-button__loader');
   footer.append(confirm);datePanel.append(heading);panels.append(datePanel,timePanel);root.append(panels);
   let time:TimeSlotsBinding|undefined;
-  let calendar:ReturnType<typeof mountCalendarDatePicker>|undefined;
+  let calendar:ReturnType<typeof mountDatePickerField>|undefined;
   let calendarIdentity:readonly unknown[]|undefined;
   const days=new Map<string,HTMLButtonElement>();
   const locked=()=>Boolean(options.disabled||options.pending);
@@ -100,25 +100,19 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
     const baseline=date??parseCivilDate(options.initialDate)??index.first;
     const identity=[index,locale(),weekStart(),options.initialDate];
     const changed=!calendarIdentity||identity.some((entry,i)=>entry!==calendarIdentity![i]);
+    const settings:DatePickerOptions={
+      view:'calendar',inline:true,mode:'single',locale:locale(),disabled:locked(),weekStartsOn:weekStart(),showToday:false,showOutsideDays:false,monthYearNavigation:true,clearable:false,
+      minDate:index.first??null,maxDate:index.last??null,
+      ...(baseline?{now:()=>new Date(baseline)}:{}),
+      disabledDate:day=>!index.enabled.has(formatCivilDate(day)),
+    };
     if(changed||!calendar){
       const focused=Boolean(calendar?.element.contains(document.activeElement));
       destroyCalendar();
-      const russian=/^ru(?:-|$)/i.test(locale());
-      calendar=mountCalendarDatePicker(datePanel,{
-        inline:true,mode:'single',locale:locale(),disabled:locked(),weekStartsOn:weekStart(),showToday:false,showOutsideDays:false,monthYearNavigation:true,clearable:false,
-        minDate:index.first??null,maxDate:index.last??null,
-        ...(baseline?{now:()=>new Date(baseline)}:{}),
-        disabledDate:day=>!index.enabled.has(formatCivilDate(day)),
-        ...(russian?{pickerLabel:'Выбор даты',todayLabel:'Сегодня',clearLabel:'Очистить дату',previousMonthLabel:'Предыдущий месяц',nextMonthLabel:'Следующий месяц',monthLabel:'Месяц',yearLabel:'Год',previousYearLabel:'Предыдущий год',nextYearLabel:'Следующий год',previousYearsLabel:'Предыдущие годы',nextYearsLabel:'Следующие годы',backToCalendarLabel:'К календарю'}:{}),
-        value:selected,onChange:date=>{if(date instanceof Date)chooseDate(formatCivilDate(date));},
-      });
+      calendar=mountDatePickerField(datePanel,{value:selected,options:settings,onChange:date=>{if(date instanceof Date)chooseDate(formatCivilDate(date));}});
       calendarIdentity=identity;
-      if(focused&&!locked())calendar.widget.focus();
-    }else{
-      calendar.widget.update({disabled:locked()});
-      const current=calendar.widget.value;
-      if((current instanceof Date?formatCivilDate(current):null)!==(selected?formatCivilDate(selected):null))calendar.widget.setValue(selected);
-    }
+      if(focused&&!locked())calendar.focus();
+    }else calendar.update({value:selected,options:settings});
   }
   function render(){
     if(disposed)return;

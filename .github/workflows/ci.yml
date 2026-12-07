@@ -34,16 +34,23 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/date-picker
-          ref: 517ccfe28ac87ef8823042c63d80fed5a7f53fdd
+          ref: 211da32ec5e7e7451bb9942061f893085fe97270
           path: .dependencies/date-picker
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: palmui/popover
+          ref: b21824ca5886fd4f8162b00bc46d6f0d6be2f2a9
+          path: .dependencies/popover
           persist-credentials: false
       - run: |
           (cd .dependencies/tokens && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/styles && npm pack --pack-destination "$RUNNER_TEMP")
           (cd .dependencies/core && npm install --ignore-scripts && npm pack --pack-destination "$RUNNER_TEMP")
-          (cd .dependencies/date-picker && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/popover && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
+          (cd .dependencies/date-picker && npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz" && npm pack --pack-destination "$RUNNER_TEMP")
           cp .dependencies/date-picker/vendor/date-picker-6de3c1e-range.tgz "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz"
-          npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz"
+          npm install --ignore-scripts --no-save "$RUNNER_TEMP/palmui-tokens-0.1.0.tgz" "$RUNNER_TEMP/palmui-styles-0.1.0.tgz" "$RUNNER_TEMP/palmui-core-0.1.0.tgz" "$RUNNER_TEMP/palmui-date-picker-0.1.0.tgz" "$RUNNER_TEMP/shelamkoff-date-picker-0.1.0.tgz" "$RUNNER_TEMP/palmui-popover-0.1.0.tgz"
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
