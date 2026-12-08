@@ -74,10 +74,16 @@
 @media (hover: hover) {
   .palm-ui-time-slots__option:hover :not(:disabled, :checked) + .palm-ui-time-slots__card { background: var(--palm-color-bg-row-hover); }
 }
-@container (max-width: 280px) {
+/* Base the column count on the actual fieldset width, including when a
+ * booking panel sits inside a narrow column on a large desktop viewport.
+ * Keep enough room for the localized availability label and selected check. */
+@container (max-width: 20rem) {
   .palm-ui-time-slots__grid { grid-template-columns: repeat(min(2, var(--palm-ui-time-slots-columns, 3)), minmax(0, 1fr)); }
 }
-@container (min-width: 281px) and (max-width: 450px) {
+@container (max-width: 12rem) {
+  .palm-ui-time-slots__grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (20rem < width <= 450px) {
   .palm-ui-time-slots__grid { grid-template-columns: repeat(min(3, var(--palm-ui-time-slots-columns, 3)), minmax(0, 1fr)); }
 }
 
