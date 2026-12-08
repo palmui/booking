@@ -15,7 +15,7 @@ test('silent external update and keyed reorder retain elements; destroy preserve
 });
 
 test('grid reduces columns in narrow containers, not only narrow viewports',async({page})=>{
- const group=page.getByRole('group',{name:'Time'}),grid=group.locator('.palm-ui-time-slots__grid');
+ const group=page.getByRole('group',{name:'Time'}),grid=group.locator('.palm-ui-time-slot-picker__grid');
  await group.evaluate(el=>{el.style.inlineSize='300px';el.style.maxInlineSize='100%';});
  await expect.poll(()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
  await group.evaluate(el=>{el.style.inlineSize='170px';});

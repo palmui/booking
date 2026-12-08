@@ -1,4 +1,4 @@
-.palm-ui-time-slots {
+.palm-ui-time-slot-picker {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -6,7 +6,7 @@
   container-type: inline-size;
 }
 
-.palm-ui-time-slots legend,
+.palm-ui-time-slot-picker legend,
 .palm-ui-appointment-booking__heading {
   margin: 0;
   padding: 0;
@@ -15,17 +15,17 @@
   font-weight: var(--palm-font-weight-semibold);
 }
 
-.palm-ui-time-slots__grid {
+.palm-ui-time-slot-picker__grid {
   display: grid;
-  grid-template-columns: repeat(var(--palm-ui-time-slots-columns, 3), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--palm-ui-time-slot-picker-columns, 3), minmax(0, 1fr));
   gap: var(--palm-space-2);
   margin-block-start: var(--palm-space-3);
 }
 
-.palm-ui-time-slots[data-layout="list"] .palm-ui-time-slots__grid { grid-template-columns: minmax(0, 1fr); }
-.palm-ui-time-slots__option { position: relative; display: grid; min-inline-size: 0; cursor: pointer; }
-.palm-ui-time-slots__option input { position: absolute; z-index: 1; inset: 0; margin: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: inherit; }
-.palm-ui-time-slots__card {
+.palm-ui-time-slot-picker[data-layout="list"] .palm-ui-time-slot-picker__grid { grid-template-columns: minmax(0, 1fr); }
+.palm-ui-time-slot-picker__option { position: relative; display: grid; min-inline-size: 0; cursor: pointer; }
+.palm-ui-time-slot-picker__option input { position: absolute; z-index: 1; inset: 0; margin: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: inherit; }
+.palm-ui-time-slot-picker__card {
   position: relative;
   display: flex;
   min-block-size: 44px;
@@ -40,10 +40,10 @@
   line-height: var(--palm-font-leading-tight);
   transition: background-color var(--palm-motion-duration-fast), border-color var(--palm-motion-duration-fast);
 }
-.palm-ui-time-slots__content { display: grid; min-inline-size: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.palm-ui-time-slots__content small, .palm-ui-time-slots__empty { color: var(--palm-color-text-secondary); font-size: var(--palm-font-size-xs); }
-.palm-ui-time-slots__empty { margin: var(--palm-space-3) 0 0; }
-.palm-ui-time-slots__check {
+.palm-ui-time-slot-picker__content { display: grid; min-inline-size: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.palm-ui-time-slot-picker__content small, .palm-ui-time-slot-picker__empty { color: var(--palm-color-text-secondary); font-size: var(--palm-font-size-xs); }
+.palm-ui-time-slot-picker__empty { margin: var(--palm-space-3) 0 0; }
+.palm-ui-time-slot-picker__check {
   position: absolute;
   inset-inline-end: var(--palm-space-2);
   inset-block: 0;
@@ -52,39 +52,39 @@
   visibility: hidden;
   pointer-events: none;
 }
-.palm-ui-time-slots__option :checked + .palm-ui-time-slots__card {
+.palm-ui-time-slot-picker__option :checked + .palm-ui-time-slot-picker__card {
   padding-inline-end: calc(16px + var(--palm-space-2) + var(--palm-space-1));
   border-color: var(--palm-color-accent-default);
   background: var(--palm-color-tone-accent-soft);
 }
-.palm-ui-time-slots__option :checked + .palm-ui-time-slots__card .palm-ui-time-slots__check { visibility: visible; }
-.palm-ui-time-slots[data-variant="solid"] :checked:enabled + .palm-ui-time-slots__card {
+.palm-ui-time-slot-picker__option :checked + .palm-ui-time-slot-picker__card .palm-ui-time-slot-picker__check { visibility: visible; }
+.palm-ui-time-slot-picker[data-variant="solid"] :checked:enabled + .palm-ui-time-slot-picker__card {
   background: var(--palm-color-accent-default);
   color: var(--palm-color-accent-on);
 }
-.palm-ui-time-slots[data-variant="solid"] :checked:enabled + .palm-ui-time-slots__card :is(.palm-ui-time-slots__check, small) { color: inherit; }
-.palm-ui-time-slots__option :disabled + .palm-ui-time-slots__card { border-color: var(--palm-color-border-subtle); color: var(--palm-color-text-muted); background: transparent; }
-.palm-ui-time-slots__option :disabled + .palm-ui-time-slots__card small { color: inherit; }
-.palm-ui-time-slots__option:has(:disabled) { cursor: not-allowed; }
-.palm-ui-time-slots__option :focus-visible + .palm-ui-time-slots__card,
+.palm-ui-time-slot-picker[data-variant="solid"] :checked:enabled + .palm-ui-time-slot-picker__card :is(.palm-ui-time-slot-picker__check, small) { color: inherit; }
+.palm-ui-time-slot-picker__option :disabled + .palm-ui-time-slot-picker__card { border-color: var(--palm-color-border-subtle); color: var(--palm-color-text-muted); background: transparent; }
+.palm-ui-time-slot-picker__option :disabled + .palm-ui-time-slot-picker__card small { color: inherit; }
+.palm-ui-time-slot-picker__option:has(:disabled) { cursor: not-allowed; }
+.palm-ui-time-slot-picker__option :focus-visible + .palm-ui-time-slot-picker__card,
 .palm-ui-appointment-booking button:focus-visible { outline: var(--palm-control-indicator-width) solid var(--palm-field-focus); outline-offset: calc(-1 * var(--palm-control-border-width)); }
 @media (forced-colors: none) {
-  .palm-ui-time-slots[data-variant="solid"] :checked:focus-visible + .palm-ui-time-slots__card { outline-color: var(--palm-color-accent-on); }
+  .palm-ui-time-slot-picker[data-variant="solid"] :checked:focus-visible + .palm-ui-time-slot-picker__card { outline-color: var(--palm-color-accent-on); }
 }
 @media (hover: hover) {
-  .palm-ui-time-slots__option:hover :not(:disabled, :checked) + .palm-ui-time-slots__card { background: var(--palm-color-bg-row-hover); }
+  .palm-ui-time-slot-picker__option:hover :not(:disabled, :checked) + .palm-ui-time-slot-picker__card { background: var(--palm-color-bg-row-hover); }
 }
 /* Base the column count on the actual fieldset width, including when a
  * booking panel sits inside a narrow column on a large desktop viewport.
  * Keep enough room for the localized availability label and selected check. */
 @container (max-width: 20rem) {
-  .palm-ui-time-slots__grid { grid-template-columns: repeat(min(2, var(--palm-ui-time-slots-columns, 3)), minmax(0, 1fr)); }
+  .palm-ui-time-slot-picker__grid { grid-template-columns: repeat(min(2, var(--palm-ui-time-slot-picker-columns, 3)), minmax(0, 1fr)); }
 }
 @container (max-width: 12rem) {
-  .palm-ui-time-slots__grid { grid-template-columns: minmax(0, 1fr); }
+  .palm-ui-time-slot-picker__grid { grid-template-columns: minmax(0, 1fr); }
 }
 @container (20rem < width <= 450px) {
-  .palm-ui-time-slots__grid { grid-template-columns: repeat(min(3, var(--palm-ui-time-slots-columns, 3)), minmax(0, 1fr)); }
+  .palm-ui-time-slot-picker__grid { grid-template-columns: repeat(min(3, var(--palm-ui-time-slot-picker-columns, 3)), minmax(0, 1fr)); }
 }
 
 .palm-ui-appointment-booking {
@@ -142,8 +142,8 @@
 @container (max-width: 420px) {
   .palm-ui-appointment-booking__footer .palm-ui-button { inline-size: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .palm-ui-time-slots__card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .palm-ui-time-slot-picker__card { transition: none; } }
 @media (forced-colors: active) {
-  .palm-ui-time-slots__option :checked + .palm-ui-time-slots__card,
+  .palm-ui-time-slot-picker__option :checked + .palm-ui-time-slot-picker__card,
   .palm-ui-appointment-booking button[aria-pressed="true"] { outline: 1px solid Highlight; }
 }

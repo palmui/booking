@@ -1,30 +1,30 @@
 import { listenFormReset } from '@palmui/core';
 import { timeSlotColumns, selectedTimeSlot, hasAvailableSlots } from './model.js';
-import type { TimeSlot, TimeSlotsProps } from './types.js';
+import type { TimeSlot, TimeSlotPickerProps } from './types.js';
 
-export interface NativeTimeSlotsOptions extends TimeSlotsProps {
+export interface NativeTimeSlotPickerOptions extends TimeSlotPickerProps {
   value?: string | null | undefined;
   onChange?: ((value:string|null)=>void) | undefined;
   renderSlot?: ((scope:{slot:TimeSlot;selected:boolean},document:Document)=>Node|string) | undefined;
 }
-export interface TimeSlotsBinding {
+export interface TimeSlotPickerBinding {
   readonly element:HTMLFieldSetElement;
   readonly value:string|null;
-  update(options:Partial<NativeTimeSlotsOptions>):void;
+  update(options:Partial<NativeTimeSlotPickerOptions>):void;
   destroy():void;
 }
 let sequence=0;
 function check(document:Document):SVGSVGElement{
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
- for(const [key,value] of Object.entries({class:'palm-ui-time-slots__check',width:'16',height:'16',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
+ for(const [key,value] of Object.entries({class:'palm-ui-time-slot-picker__check',width:'16',height:'16',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
  path.setAttribute('d','M5 12l5 5l10 -10');svg.append(path);return svg;
 }
 function assertUnique(slots:readonly TimeSlot[]){const ids=new Set<string>();for(const slot of slots){if(ids.has(slot.id))throw new RangeError('Duplicate time slot: '+slot.id);ids.add(slot.id);}}
-export function mountTimeSlots(host:HTMLElement,initial:NativeTimeSlotsOptions):TimeSlotsBinding{
+export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPickerOptions):TimeSlotPickerBinding{
  assertUnique(initial.slots);
  const document=host.ownerDocument,root=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('div'),empty=document.createElement('p');
- root.className='palm-ui-time-slots';grid.className='palm-ui-time-slots__grid';empty.className='palm-ui-time-slots__empty';empty.setAttribute('role','status');root.append(legend);
- const group='palm-ui-time-slots-native-'+(++sequence);
+ root.className='palm-ui-time-slot-picker';grid.className='palm-ui-time-slot-picker__grid';empty.className='palm-ui-time-slot-picker__empty';empty.setAttribute('role','status');root.append(legend);
+ const group='palm-ui-time-slot-picker-native-'+(++sequence);
  let options={...initial},value=initial.value??null,disposed=false;
  const baseline=value;
  type Row={label:HTMLLabelElement,input:HTMLInputElement,content:HTMLSpanElement};
@@ -32,14 +32,14 @@ export function mountTimeSlots(host:HTMLElement,initial:NativeTimeSlotsOptions):
  function optionalForm(node:Element){if(options.form===undefined)node.removeAttribute('form');else node.setAttribute('form',options.form);}
  function createRow(id:string):Row{
    const label=document.createElement('label'),input=document.createElement('input'),card=document.createElement('span'),content=document.createElement('span');
-   label.className='palm-ui-time-slots__option';input.type='radio';input.value=id;
-   card.className='palm-ui-time-slots__card';content.className='palm-ui-time-slots__content';card.append(content,check(document));label.append(input,card);
+   label.className='palm-ui-time-slot-picker__option';input.type='radio';input.value=id;
+   card.className='palm-ui-time-slot-picker__card';content.className='palm-ui-time-slot-picker__content';card.append(content,check(document));label.append(input,card);
    return {label,input,content};
  }
  function render(){
    const selected=selectedTimeSlot(options.slots,value)?.id;
    root.disabled=Boolean(options.disabled);root.dataset.layout=options.layout??'grid';root.dataset.variant=options.variant??'soft';
-   root.style.setProperty('--palm-ui-time-slots-columns',String(timeSlotColumns(options.columns)));optionalForm(root);
+   root.style.setProperty('--palm-ui-time-slot-picker-columns',String(timeSlotColumns(options.columns)));optionalForm(root);
    legend.textContent=options.label??'Время записи';
    const existing=new Set(options.slots.map(slot=>slot.id));
    for(const [id,row] of rows)if(!existing.has(id)){row.label.remove();rows.delete(id);}

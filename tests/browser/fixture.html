@@ -1,6 +1,6 @@
 <!doctype html><html lang="en" data-palm-theme="midnight"><head><meta charset="utf-8"><title>Time slots</title></head><body><form id="form"><button type="reset">Reset</button></form><main id="host"><span id="keep">Keep</span></main><script type="module">
-import {mountTimeSlots} from '../../dist/index.js';import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '../../styles/index.css';
+import {mountTimeSlotPicker} from '../../dist/index.js';import '@palmui/tokens/palm.css';import '@palmui/styles/index.css';import '../../styles/index.css';
 const events=[],slots=[{id:'a',label:'09:00'},{id:'b',label:'10:00'},{id:'c',label:'11:00',disabled:true}];
-const binding=mountTimeSlots(document.querySelector('#host'),{slots,label:'Time',name:'slot',form:'form',value:'a',required:true,onChange:value=>events.push(value)});
+const binding=mountTimeSlotPicker(document.querySelector('#host'),{slots,label:'Time',name:'slot',form:'form',value:'a',required:true,onChange:value=>events.push(value)});
 window.api={binding,events,slots};document.body.dataset.ready='true';
 </script></body></html>

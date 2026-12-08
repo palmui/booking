@@ -5,7 +5,7 @@ export interface TimeSlot {
   disabled?: boolean | undefined
 }
 
-export interface TimeSlotsProps {
+export interface TimeSlotPickerProps {
   slots: readonly TimeSlot[]
   label?: string | undefined
   emptyLabel?: string | undefined

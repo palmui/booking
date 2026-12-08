@@ -1,5 +1,5 @@
 import { mountDatePickerField, type DatePickerOptions } from '@palmui/date-picker';
-import { mountTimeSlots, type TimeSlotsBinding, type NativeTimeSlotsOptions } from './time-slots.js';
+import { mountTimeSlotPicker, type TimeSlotPickerBinding, type NativeTimeSlotPickerOptions } from './time-slot-picker.js';
 import { createBookingIndex, bookingWeek, bookingWeekBounds, bookingWeekDates, parseCivilDate, formatCivilDate, shiftCivilDate, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from './model.js';
 import type { AppointmentBookingProps, AppointmentRequest, AppointmentSelection } from './types.js';
 
@@ -8,7 +8,7 @@ export interface NativeAppointmentBookingOptions extends AppointmentBookingProps
   view?: 'week' | 'month' | undefined;
   onChange?: ((value:AppointmentSelection|null)=>void) | undefined;
   onConfirm?: ((request:AppointmentRequest)=>void) | undefined;
-  renderSlot?: NativeTimeSlotsOptions['renderSlot'];
+  renderSlot?: NativeTimeSlotPickerOptions['renderSlot'];
 }
 export interface AppointmentBookingBinding {
   readonly element:HTMLElement;
@@ -41,7 +41,7 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
   const datePanel=make(document,'section',className('date')),timePanel=make(document,'section',className('time')),heading=make(document,'h3',className('heading'));
   const nav=make(document,'div',className('week-nav')),previous=arrow(document,'M15 6l-6 6l6 6'),next=arrow(document,'M9 6l6 6l-6 6'),weekRange=make(document,'span');
   weekRange.setAttribute('aria-live','polite');nav.append(previous,weekRange,next);
-  const dayGrid=make(document,'div',className('days')),empty=make(document,'p','palm-ui-time-slots__empty');
+  const dayGrid=make(document,'div',className('days')),empty=make(document,'p','palm-ui-time-slot-picker__empty');
   const error=make(document,'p',className('error'));error.setAttribute('role','alert');
   const footer=make(document,'footer',className('footer')),summary=make(document,'div',className('summary'));summary.setAttribute('aria-live','polite');
   const summaryDate=document.createTextNode(''),summaryTime=make(document,'strong');summary.append(summaryDate);
@@ -49,7 +49,7 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
   const confirmContent=make(document,'span','palm-ui-button__content');confirm.append(confirmContent);
   const loader=icon(document,'M12 3a9 9 0 1 0 9 9',16,'palm-ui-button__loader');
   footer.append(confirm);datePanel.append(heading);panels.append(datePanel,timePanel);root.append(panels);
-  let time:TimeSlotsBinding|undefined;
+  let time:TimeSlotPickerBinding|undefined;
   let calendar:ReturnType<typeof mountDatePickerField>|undefined;
   let calendarIdentity:readonly unknown[]|undefined;
   const days=new Map<string,HTMLButtonElement>();
@@ -122,8 +122,8 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
       if(options.pending)root.setAttribute('aria-busy','true');else root.removeAttribute('aria-busy');
       datePanel.setAttribute('aria-label',copy.date);heading.textContent=copy.date;timePanel.setAttribute('aria-label',copy.time);
       if(options.view==='month')renderMonth();else renderWeek();
-      const timeOptions:NativeTimeSlotsOptions={slots,value:chosen?.id??null,label:copy.time,disabled:locked(),unavailableLabel:copy.unavailable,emptyLabel:date?copy.empty:copy.chooseDate,onChange:chooseTime,renderSlot:options.renderSlot};
-      if(time)time.update(timeOptions);else time=mountTimeSlots(timePanel,timeOptions);
+      const timeOptions:NativeTimeSlotPickerOptions={slots,value:chosen?.id??null,label:copy.time,disabled:locked(),unavailableLabel:copy.unavailable,emptyLabel:date?copy.empty:copy.chooseDate,onChange:chooseTime,renderSlot:options.renderSlot};
+      if(time)time.update(timeOptions);else time=mountTimeSlotPicker(timePanel,timeOptions);
       if(options.error){error.textContent=options.error;if(error.parentNode!==root)root.insertBefore(error,footer.parentNode===root?footer:null);}else error.remove();
       if(options.showConfirm!==false){
         if(date){
