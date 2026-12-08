@@ -34,7 +34,8 @@ export function selectBookingDate(index:BookingIndex,selection:AppointmentSelect
   return {date,slotId:null};
 }
 export function selectBookingTime(index:BookingIndex,selection:AppointmentSelection|null,id:string|null,locked=false):AppointmentSelection|null{
-  if(locked||!selection||selection.slotId===id||!selectedTimeSlot(index.byDate.get(selection.date)??[],id))return selection;
+  if(locked||!selection||selection.slotId===id)return selection;
+  if(id!==null&&!selectedTimeSlot(index.byDate.get(selection.date)??[],id))return selection;
   return {date:selection.date,slotId:id};
 }
 export function bookingRequest(index:BookingIndex,selection:AppointmentSelection|null,timeZone?:string,locked=false):AppointmentRequest|undefined{

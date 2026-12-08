@@ -6,3 +6,12 @@ test('duplicate identifiers are rejected rather than silently overwritten',()=>{
 test('columns are bounded and locale labels can be overridden',()=>{assert.equal(timeSlotColumns(Infinity),3);assert.equal(timeSlotColumns(99),6);assert.equal(timeSlotColumns(-10),1);assert.equal(bookingLabels('en',{confirm:'Book'}).confirm,'Book');assert.equal(bookingLabels('ru').date,'Дата записи');});
 
 test('week navigation has bounded availability and handles supported calendar years',()=>{const data=index();const week=bookingWeek(data,null);assert.deepEqual(bookingWeekBounds(data,week),{previous:false,next:false});assert.equal(bookingWeekDates(week).length,7);assert.equal(bookingWeekDates(undefined).length,0);});
+
+test('clearing an appointment time keeps its date and prevents confirmation',()=>{
+ const data=index(),ready={date:'2025-12-30',slotId:'b'};
+ const cleared=selectBookingTime(data,ready,null);
+ assert.deepEqual(cleared,{date:'2025-12-30',slotId:null});
+ assert.equal(bookingRequest(data,cleared),undefined);
+ assert.equal(selectBookingTime(data,ready,null,true),ready);
+ assert.equal(selectBookingTime(data,cleared,null),cleared);
+});

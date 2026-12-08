@@ -30,3 +30,13 @@ test('month view and external updates preserve the public selection without emit
  await page.evaluate(()=>{const snapshot=window.api.booking.value;snapshot.date='invalid';window.api.booking.destroy();window.api.booking.destroy()});
  await expect(page.locator('.palm-ui-appointment-booking')).toHaveCount(0);await expect(page.locator('#keep')).toHaveText('Keep');
 });
+
+test('clearing the nested time selection on form reset keeps booking state in sync',async({page})=>{
+ await page.evaluate(()=>{const form=document.createElement('form');document.body.append(form);form.append(document.querySelector('#host'));});
+ // Moving within the same document updates the radio's native form owner.
+ const radio=page.getByRole('radio',{name:'09:00'}),confirm=page.getByRole('button',{name:'Confirm appointment'});
+ await radio.check();await expect(confirm).toBeEnabled();
+ await page.evaluate(()=>document.querySelector('form').reset());
+ await expect(radio).not.toBeChecked();await expect(confirm).toBeDisabled();
+ expect(await page.evaluate(()=>window.api.booking.value)).toEqual({date:'2026-07-14',slotId:null});
+});
