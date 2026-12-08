@@ -41,3 +41,19 @@ test('slot updates preserve unchanged presentation and recover focus when availa
  await expect(b).toBeFocused();
  expect(await page.evaluate(()=>window.api.events)).toEqual([]);
 });
+
+test('native time slot reset preserves newer authoritative values and user changes',async({page})=>{
+ const result=await page.evaluate(async()=>{
+   const form=document.querySelector('#form'),{binding,events}=window.api,tick=()=>new Promise(resolve=>setTimeout(resolve,30));
+   const read=()=>({value:binding.value,checked:binding.element.querySelector('input:checked')?.value??null,serialized:new FormData(form).get('slot')});
+   form.reset();binding.update({value:'b'});await tick();const afterUpdate=read();
+   form.reset();binding.update({value:'b'});await tick();const sameValue=read();
+   form.addEventListener('reset',()=>binding.update({value:null}),{once:true});
+   form.reset();await tick();const duringReset=read();
+   form.reset();binding.element.querySelector('input[value=b]').click();await tick();const afterEdit=read();
+   form.reset();await tick();const reset=read();
+   return {afterUpdate,sameValue,duringReset,afterEdit,reset,events};
+ });
+ const b={value:'b',checked:'b',serialized:'b'};
+ expect(result).toEqual({afterUpdate:b,sameValue:b,duringReset:{value:null,checked:null,serialized:null},afterEdit:b,reset:{value:'a',checked:'a',serialized:'a'},events:['b','a']});
+});

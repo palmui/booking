@@ -25,7 +25,7 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
  const document=host.ownerDocument,root=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('div'),empty=document.createElement('p');
  root.className='palm-ui-time-slot-picker';grid.className='palm-ui-time-slot-picker__grid';empty.className='palm-ui-time-slot-picker__empty';empty.setAttribute('role','status');root.append(legend);
  const group='palm-ui-time-slot-picker-native-'+(++sequence);
- let options={...initial},value=initial.value??null,disposed=false;
+ let options={...initial},value=initial.value??null,disposed=false,revision=0;
  const baseline=value;
  type Row={label:HTMLLabelElement,input:HTMLInputElement,content:HTMLSpanElement,presentation?:{title:string;description:string|undefined}};
  const rows=new Map<string,Row>();
@@ -87,11 +87,19 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
    const input=event.target as HTMLInputElement|null;
    if(disposed||!input||input.tagName!=='INPUT'||input.type!=='radio'||!input.checked)return;
    const slot=selectedTimeSlot(options.slots,input.value);if(!slot||rows.get(input.value)?.input!==input||input.matches(':disabled')){render();return;}
-   if(value===slot.id)return;value=slot.id;render();options.onChange?.(value);
+   if(value===slot.id)return;const ticket=++revision;value=slot.id;render();if(!disposed&&ticket===revision)options.onChange?.(value);
  }
  root.addEventListener('change',change);
  render();host.append(root);
- const reset=listenFormReset(root,()=>{if(disposed)return;const changed=value!==baseline;value=baseline;render();if(changed)options.onChange?.(value);});
- return {element:root,get value(){return value;},update(next){if(disposed)return;const merged={...options,...next};assertUnique(merged.slots);options=merged;if('value'in next)value=next.value??null;render();},
+ const reset=listenFormReset(root,{capture(){
+   const captured=revision;
+   return ()=>{
+     if(disposed)return;
+     if(captured!==revision){render();return;}
+     const ticket=++revision,changed=value!==baseline;
+     value=baseline;render();if(changed&&!disposed&&ticket===revision)options.onChange?.(value);
+   };
+ }});
+ return {element:root,get value(){return value;},update(next){if(disposed)return;const merged={...options,...next};assertUnique(merged.slots);options=merged;if('value'in next){revision++;value=next.value??null;}render();},
  destroy(){if(disposed)return;disposed=true;reset();root.removeEventListener('change',change);rows.clear();root.remove();}};
 }
