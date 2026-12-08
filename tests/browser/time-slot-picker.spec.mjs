@@ -21,3 +21,23 @@ test('grid reduces columns in narrow containers, not only narrow viewports',asyn
  await group.evaluate(el=>{el.style.inlineSize='170px';});
  await expect.poll(()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
 });
+
+test('slot updates preserve unchanged presentation and recover focus when availability changes',async({page})=>{
+ const a=page.getByRole('radio',{name:'09:00'}),b=page.getByRole('radio',{name:'10:00'});
+ await a.focus();
+ const result=await page.evaluate(()=>{
+   const {binding,slots}=window.api;
+   const row=binding.element.querySelector('input[value=b]').closest('label');
+   const title=row.querySelector('.palm-ui-time-slot-picker__content > span');
+   const observer=new MutationObserver(()=>{});observer.observe(row,{subtree:true,attributes:true,childList:true,characterData:true});
+   binding.update({slots:slots.map(slot=>({...slot}))});
+   const unchanged=observer.takeRecords().length===0&&row.querySelector('.palm-ui-time-slot-picker__content > span')===title;
+   observer.disconnect();
+   binding.update({slots:slots.filter(slot=>slot.id!=='a')});
+   return unchanged;
+ });
+ expect(result).toBe(true);
+ await expect(a).toHaveCount(0);
+ await expect(b).toBeFocused();
+ expect(await page.evaluate(()=>window.api.events)).toEqual([]);
+});

@@ -27,9 +27,9 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
  const group='palm-ui-time-slot-picker-native-'+(++sequence);
  let options={...initial},value=initial.value??null,disposed=false;
  const baseline=value;
- type Row={label:HTMLLabelElement,input:HTMLInputElement,content:HTMLSpanElement};
+ type Row={label:HTMLLabelElement,input:HTMLInputElement,content:HTMLSpanElement,presentation?:{title:string;description:string|undefined}};
  const rows=new Map<string,Row>();
- function optionalForm(node:Element){if(options.form===undefined)node.removeAttribute('form');else node.setAttribute('form',options.form);}
+ function optionalForm(node:Element){if(options.form===undefined){if(node.hasAttribute('form'))node.removeAttribute('form');}else if(node.getAttribute('form')!==options.form)node.setAttribute('form',options.form);}
  function createRow(id:string):Row{
    const label=document.createElement('label'),input=document.createElement('input'),card=document.createElement('span'),content=document.createElement('span');
    label.className='palm-ui-time-slot-picker__option';input.type='radio';input.value=id;
@@ -37,29 +37,51 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
    return {label,input,content};
  }
  function render(){
+   const activeElement=()=> (root.getRootNode() as Document|ShadowRoot).activeElement??document.activeElement;
+   const focused=activeElement(),ownedFocus=root.contains(focused);
    const selected=selectedTimeSlot(options.slots,value)?.id;
-   root.disabled=Boolean(options.disabled);root.dataset.layout=options.layout??'grid';root.dataset.variant=options.variant??'soft';
-   root.style.setProperty('--palm-ui-time-slot-picker-columns',String(timeSlotColumns(options.columns)));optionalForm(root);
-   legend.textContent=options.label??'Время записи';
+   if(root.disabled!==Boolean(options.disabled))root.disabled=Boolean(options.disabled);
+   if(root.dataset.layout!==(options.layout??'grid'))root.dataset.layout=options.layout??'grid';
+   if(root.dataset.variant!==(options.variant??'soft'))root.dataset.variant=options.variant??'soft';
+   const columns=String(timeSlotColumns(options.columns));
+   if(root.style.getPropertyValue('--palm-ui-time-slot-picker-columns')!==columns)root.style.setProperty('--palm-ui-time-slot-picker-columns',columns);
+   optionalForm(root);
+   const heading=options.label??'Время записи';
+   if(legend.textContent!==heading)legend.textContent=heading;
    const existing=new Set(options.slots.map(slot=>slot.id));
    for(const [id,row] of rows)if(!existing.has(id)){row.label.remove();rows.delete(id);}
-   const focused=document.activeElement;
    for(const [index,slot] of options.slots.entries()){
      let row=rows.get(slot.id);if(!row){row=createRow(slot.id);rows.set(slot.id,row);}
      const {input,content,label}=row;
-     input.name=options.name||group;optionalForm(input);input.disabled=Boolean(slot.disabled);input.required=Boolean(options.required&&!slot.disabled);
-     input.defaultChecked=slot.id===baseline;input.checked=slot.id===selected;
+     const name=options.name||group,disabled=Boolean(slot.disabled),required=Boolean(options.required&&!slot.disabled);
+     if(input.name!==name)input.name=name;
+     optionalForm(input);
+     if(input.disabled!==disabled)input.disabled=disabled;
+     if(input.required!==required)input.required=required;
+     if(input.defaultChecked!==(slot.id===baseline))input.defaultChecked=slot.id===baseline;
+     if(input.checked!==(slot.id===selected))input.checked=slot.id===selected;
      const scope={slot,selected:slot.id===selected};
-     if(options.renderSlot)content.replaceChildren(options.renderSlot(scope,document));
+     if(options.renderSlot){delete row.presentation;content.replaceChildren(options.renderSlot(scope,document));}
      else{
-       const title=document.createElement('span');title.textContent=slot.label;content.replaceChildren(title);
-       if(slot.description||slot.disabled){const small=document.createElement('small');small.textContent=slot.description??options.unavailableLabel??'Недоступно';content.append(small);}
+       const description=slot.description||slot.disabled?slot.description??options.unavailableLabel??'Недоступно':undefined;
+       if(!row.presentation||row.presentation.title!==slot.label||row.presentation.description!==description){
+         const title=document.createElement('span');title.textContent=slot.label;content.replaceChildren(title);
+         if(description!==undefined){const small=document.createElement('small');small.textContent=description;content.append(small);}
+         row.presentation={title:slot.label,description};
+       }
      }
      if(grid.children[index]!==label)grid.insertBefore(label,grid.children[index]??null);
    }
    if(options.slots.length){if(grid.parentNode!==root)root.append(grid);}else grid.remove();
    if(!hasAvailableSlots(options.slots)){empty.textContent=options.emptyLabel??'Нет доступных слотов';if(empty.parentNode!==root)root.append(empty);}else empty.remove();
-   if(focused&&root.contains(focused)&&document.activeElement===document.body&&typeof (focused as HTMLElement).focus==='function')(focused as HTMLElement).focus({preventScroll:true});
+   if(ownedFocus&&!root.disabled){
+     const current=activeElement();
+     if(!current||current===document.body||current===document.documentElement||current===focused&&focused?.matches(':disabled')){
+       const retained=focused&&root.contains(focused)&&!focused.matches(':disabled')?focused as HTMLElement:undefined;
+       const fallback=selected===undefined?undefined:rows.get(selected)?.input;
+       (retained??fallback??[...rows.values()].find(row=>!row.input.matches(':disabled'))?.input)?.focus({preventScroll:true});
+     }
+   }
  }
  function change(event:Event){
    const input=event.target as HTMLInputElement|null;
