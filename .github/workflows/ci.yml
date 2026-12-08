@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: palmui/date-picker
-          ref: 5dc91f9657da43cf17d67a09f2f41fb9d35f2d64
+          ref: aab2531fe8a8da72bfb91d101bdf909b499daf93
           path: .dependencies/date-picker
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Shelamkoff/date-picker
-          ref: cd4978e7c802db3da8f89357493608b30a1c2109
+          ref: edb62d1ebc8a034cd2d9c64b42057ac68ac5da7b
           path: .dependencies/date-picker-engine
           persist-credentials: false
       - run: |
