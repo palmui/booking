@@ -1,11 +1,58 @@
 # Palm UI Booking
 
-Independent appointment selection, date indexing and availability contracts; native `mountTimeSlotPicker(host, options)` with keyed native radio controls, form reset and silent `update`. `bookingRequest` validates the selected available slot and returns a request to the application; it never creates an appointment. The civil-date helpers are shared with `@palmui/date-picker/civil`.
+Native appointment and time-slot selection from application-provided availability. Supports week and month views, civil dates and a confirmation callback; no network booking is performed.
 
-Load `@palmui/tokens/palm.css`, `@palmui/styles/index.css` and `@palmui/booking/styles.css`. AppointmentBooking's Vue composition and full native calendar shell are separate adapters built on this model.
+## Setup
 
-## Appointment booking
+This README describes the 0.1.0 source package. Obtain matching source-built archives of core, tokens, styles, popover, date-picker and booking, together with the compatible calendar engine. See the [pinned package build order](https://github.com/palmui/palmui.github.io/blob/main/scripts/bootstrap.mjs). Registry availability is not assumed.
 
-`mountAppointmentBooking(host, options)` renders week or month availability with the same model as the Vue adapter, reusing native TimeSlotPicker and the inline calendar. Pass `value`, `view`, `onChange` and `onConfirm`. Use `update(partial)` for silent application changes; `value` returns a defensive snapshot. Confirm only emits a validated request (including the supplied time zone), never reserves a slot remotely. Import `@palmui/date-picker/styles.css` in addition to the booking stylesheet. `destroy()` removes only the owned section and releases its children.
+```ts
+import '@palmui/tokens/palm.css';
+import '@palmui/styles/index.css';
+import '@palmui/date-picker/styles.css';
+import '@palmui/popover/dropdown-menu.css';
+import '@palmui/booking/styles.css';
+```
 
-The month view reuses the full inline Palm date field rather than a second calendar layout. It requires the date-picker dependency's editable-field exports.
+Given a connected `<div id="booking"></div>`:
+
+```ts
+import { mountAppointmentBooking } from '@palmui/booking';
+
+const booking = mountAppointmentBooking(document.querySelector<HTMLElement>('#booking')!, {
+  days: [{ date: '2026-12-10', slots: [{ id: 'morning', label: '10:00' }] }],
+  initialDate: '2026-12-10', timeZone: 'Europe/Stockholm',
+  locale: 'en', showConfirm: true,
+  onConfirm: request => console.log(request),
+});
+// On teardown: booking.destroy();
+```
+
+## Model API
+
+| Function | Contract |
+| --- | --- |
+| `timeSlotColumns(columns = 3)` | Normalizes a column count to 1–6. |
+| `selectedTimeSlot(slots, id)` | Returns the enabled matching slot or undefined. |
+| `hasAvailableSlots(slots)` | Tests for any enabled slot. |
+| `createBookingIndex(days)` | Returns date-ordered availability, lookup maps, enabled dates and first/last dates. |
+| `bookingWeek(index, selection, initialDate?, weekStartsOn = 1)` | Returns the start of the selected/initial/first available week or undefined. |
+| `bookingWeekBounds(index, week, weekStartsOn = 1)` | Returns previous/next navigation availability. |
+| `bookingWeekDates(week)` | Returns dated keys for a week, or an empty array without a week. |
+| `selectBookingDate(index, selection, date, locked = false)` | Selects an available date and clears its slot; invalid or locked changes retain the selection. |
+| `selectBookingTime(index, selection, id, locked = false)` | Selects an enabled slot or clears it with null; invalid or locked changes retain the selection. |
+| `bookingRequest(index, selection, timeZone?, locked = false)` | Returns a validated request or undefined; performs no reservation. |
+| `bookingLabels(locale = 'ru', labels?)` | Returns localized labels with overrides. |
+
+`TimeSlot`: required string id and label; optional description and disabled. A `BookingDay` has a civil YYYY-MM-DD date and readonly slots. An `AppointmentSelection` contains date and nullable slotId. An `AppointmentRequest` contains date, the selected slot and optional timeZone. The application must revalidate availability when booking.
+
+## Native bindings
+
+- `mountTimeSlotPicker(host, options)` takes slots, label/emptyLabel/unavailableLabel, variant (soft/solid), layout (grid/list), columns, disabled/required, name/form, optional value, `onChange(value)` and `renderSlot({slot, selected}, document)`. Duplicate slot IDs throw RangeError. Returns readonly element/value, partial update and destroy; supports native radio controls and form reset.
+- `mountAppointmentBooking(host, options)` takes days, initialDate, locale, timeZone, weekStartsOn, showConfirm, disabled, pending, error, partial labels, optional value, week/month view, onChange, onConfirm and renderSlot. Returns readonly element/value, partial update and destroy. The selection getter returns a defensive snapshot. Confirm emits a validated request only. Month view requires the compatible editable date-picker field.
+
+Programmatic updates are silent. Destroy removes the owned subtree and releases its resources.
+
+[Booking guide](https://github.com/palmui/palmui.github.io/blob/main/docs/components/booking.md) · [Vue adapter](https://github.com/palmui/vue/tree/main/packages/booking). The gallery uses pinned dependencies, which may differ from the current source.
+
+MIT — [license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md).
