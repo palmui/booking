@@ -57,3 +57,26 @@ test('native time slot reset preserves newer authoritative values and user chang
  const b={value:'b',checked:'b',serialized:'b'};
  expect(result).toEqual({afterUpdate:b,sameValue:b,duringReset:{value:null,checked:null,serialized:null},afterEdit:b,reset:{value:'a',checked:'a',serialized:'a'},events:['b','a']});
 });
+
+for (const mode of ['open','closed']) {
+ test('time slots recover focus after reorder and removal in '+mode+' nested shadow roots',async({page})=>{
+  const result=await page.evaluate(async mode=>{
+   const {mountTimeSlotPicker}=await import('/dist/index.js');
+   const outer=document.createElement('div');document.body.prepend(outer);
+   const inner=document.createElement('div');outer.attachShadow({mode:'closed'}).append(inner);
+   const tree=inner.attachShadow({mode}),host=document.createElement('div'),sibling=document.createElement('button');tree.append(host,sibling);
+   const slots=[{id:'a',label:'A'},{id:'b',label:'B'},{id:'c',label:'C',disabled:true}];
+   const binding=mountTimeSlotPicker(host,{slots,value:'b'});
+   try{
+    const b=host.querySelector('input[value=b]');b.focus();binding.update({slots:[slots[1],slots[0],slots[2]]});
+    const retained=tree.activeElement===b&&host.querySelector('input[value=b]')===b;
+    binding.update({slots:[slots[0],slots[2]]});
+    const fallback=tree.activeElement===host.querySelector('input[value=a]');
+    sibling.focus();binding.update({slots});
+    const untouched=tree.activeElement===sibling;
+    binding.destroy();return {retained,fallback,untouched,clean:host.childElementCount===0};
+   }finally{binding.destroy();outer.remove();}
+  },mode);
+  expect(result).toEqual({retained:true,fallback:true,untouched:true,clean:true});
+ });
+}

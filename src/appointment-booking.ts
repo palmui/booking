@@ -107,7 +107,7 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
       disabledDate:day=>!index.enabled.has(formatCivilDate(day)),
     };
     if(changed||!calendar){
-      const focused=Boolean(calendar?.element.contains(document.activeElement));
+      const focused=Boolean(calendar?.element.contains((root.getRootNode() as Document|ShadowRoot).activeElement));
       destroyCalendar();
       calendar=mountDatePickerField(datePanel,{value:selected,options:settings,onChange:date=>{if(date instanceof Date)chooseDate(formatCivilDate(date));}});
       calendarIdentity=identity;

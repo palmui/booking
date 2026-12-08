@@ -37,7 +37,7 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
    return {label,input,content};
  }
  function render(){
-   const activeElement=()=> (root.getRootNode() as Document|ShadowRoot).activeElement??document.activeElement;
+   const activeElement=()=> (root.getRootNode() as Document|ShadowRoot).activeElement??null;
    const focused=activeElement(),ownedFocus=root.contains(focused);
    const selected=selectedTimeSlot(options.slots,value)?.id;
    if(root.disabled!==Boolean(options.disabled))root.disabled=Boolean(options.disabled);
