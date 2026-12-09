@@ -27,7 +27,7 @@ export function bookingWeek(index:BookingIndex,selection:AppointmentSelection|nu
   const date=parseCivilDate(selection?.date)??parseCivilDate(initialDate)??index.first;
   if(!date)return;
   const bounded=index.first&&date<index.first?index.first:index.last&&date>index.last?index.last:date;
-  return startOfCivilWeek(bounded,weekStartsOn);
+  return weekAnchor(bounded,0,weekStartsOn);
 }
 export function selectBookingDate(index:BookingIndex,selection:AppointmentSelection|null,date:string,locked=false):AppointmentSelection|null{
   if(locked||selection?.date===date||!index.enabled.has(date))return selection;
@@ -48,12 +48,47 @@ export function bookingLabels(locale='ru',labels?:Partial<AppointmentBookingLabe
   return {...(russian?{date:'Дата записи',time:'Время записи',previousWeek:'Предыдущая неделя',nextWeek:'Следующая неделя',empty:'Нет доступных слотов',unavailable:'Недоступно',chooseDate:'Выберите дату записи',confirm:'Подтвердить запись',pending:'Подтверждение…'}:{date:'Appointment date',time:'Appointment time',previousWeek:'Previous week',nextWeek:'Next week',empty:'No available times',unavailable:'Unavailable',chooseDate:'Choose an appointment date',confirm:'Confirm appointment',pending:'Confirming…'}),...labels};
 }
 
+/** Week comparisons use the nominal civil calendar, not time-of-day instants. */
+function weekOffset(date:Date,weekStartsOn:number){
+  if(!Number.isFinite(date.getTime()))throw new RangeError('Invalid booking week');
+  return (date.getDay()-normalizeWeekStart(weekStartsOn)+7)%7;
+}
+function weekOrdinal(date:Date,weekStartsOn:number){
+  const offset=weekOffset(date,weekStartsOn),nominal=new Date(0);
+  nominal.setUTCFullYear(date.getFullYear(),date.getMonth(),date.getDate()-offset);
+  return nominal.getTime();
+}
+// A civil day can be absent in the host time zone (e.g. a date-line change).
+// Each offset is independent: never shift the remaining dates into its place.
+function availableDay(date:Date,offset:number):Date|undefined{
+  try{return shiftCivilDate(date,offset);}catch(error){if(!(error instanceof RangeError))throw error;}
+}
+function weekAnchor(date:Date,weeks:number,weekStartsOn:number):Date{
+  const offset=weeks*7-weekOffset(date,weekStartsOn);
+  for(let i=0;i<7;i++){
+    const day=availableDay(date,offset+i);
+    if(day)return day;
+  }
+  throw new RangeError('Booking week has no representable civil day');
+}
+/** Move to an adjacent nominal week, using its first representable local day. */
+export function shiftBookingWeek(week:Date,direction:-1|1,weekStartsOn=1):Date{
+  if(direction!==-1&&direction!==1)throw new RangeError('Invalid booking week direction');
+  return weekAnchor(week,direction,weekStartsOn);
+}
 /** The week viewport is independent of the selected slot. */
 export function bookingWeekBounds(index:BookingIndex,week:Date|undefined,weekStartsOn=1){
   if(!week||!index.first||!index.last)return {previous:false,next:false};
-  return {previous:week>startOfCivilWeek(index.first,weekStartsOn),next:week<startOfCivilWeek(index.last,weekStartsOn)};
+  const current=weekOrdinal(week,weekStartsOn);
+  return {previous:current>weekOrdinal(index.first,weekStartsOn),next:current<weekOrdinal(index.last,weekStartsOn)};
 }
-export function bookingWeekDates(week:Date|undefined):readonly {date:Date;key:string}[]{
+/** Pass the configured week start if the nominal first day may be absent. */
+export function bookingWeekDates(week:Date|undefined,weekStartsOn=week?.getDay()??1):readonly {date:Date;key:string}[]{
   if(!week)return [];
-  return Array.from({length:7},(_,i)=>shiftCivilDate(week,i)).flatMap(date=>date.getFullYear()<0||date.getFullYear()>9999?[]:[{date,key:formatCivilDate(date)}]);
+  const offset=weekOffset(week,weekStartsOn),days:{date:Date;key:string}[]=[];
+  for(let i=0;i<7;i++){
+    const date=availableDay(week,i-offset);
+    if(date&&date.getFullYear()>=0&&date.getFullYear()<=9999)days.push({date,key:formatCivilDate(date)});
+  }
+  return days;
 }

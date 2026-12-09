@@ -1,6 +1,6 @@
 import { mountDatePickerField, type DatePickerOptions } from '@palmui/date-picker';
 import { mountTimeSlotPicker, type TimeSlotPickerBinding, type NativeTimeSlotPickerOptions } from './time-slot-picker.js';
-import { createBookingIndex, bookingWeek, bookingWeekBounds, bookingWeekDates, parseCivilDate, formatCivilDate, shiftCivilDate, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from './model.js';
+import { createBookingIndex, bookingWeek, bookingWeekBounds, bookingWeekDates, parseCivilDate, formatCivilDate, shiftBookingWeek, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from './model.js';
 import type { AppointmentBookingProps, AppointmentRequest, AppointmentSelection } from './types.js';
 
 export interface NativeAppointmentBookingOptions extends AppointmentBookingProps {
@@ -82,8 +82,8 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
     const copy=labels(),bounds=bookingWeekBounds(index,week,weekStart());
     previous.setAttribute('aria-label',copy.previousWeek);previous.disabled=locked()||!bounds.previous;
     next.setAttribute('aria-label',copy.nextWeek);next.disabled=locked()||!bounds.next;
-    weekRange.textContent=new Intl.DateTimeFormat(locale(),{day:'numeric',month:'short',year:'numeric'}).formatRange(week,shiftCivilDate(week,6));
-    const visible=bookingWeekDates(week),keys=new Set(visible.map(day=>day.key)),short=new Intl.DateTimeFormat(locale(),{weekday:'short'}),full=fullDate();
+    const visible=bookingWeekDates(week,weekStart()),keys=new Set(visible.map(day=>day.key)),short=new Intl.DateTimeFormat(locale(),{weekday:'short'}),full=fullDate();
+    weekRange.textContent=visible.length?new Intl.DateTimeFormat(locale(),{day:'numeric',month:'short',year:'numeric'}).formatRange(visible[0]!.date,visible.at(-1)!.date):'';
     for(const [key,button] of days)if(!keys.has(key)){button.remove();days.delete(key);}
     for(const [i,day] of visible.entries()){
       let button=days.get(day.key);
@@ -138,13 +138,13 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
       }else footer.remove();
     }finally{rendering=false;}
   }
-  function navigate(delta:number){
+  function navigate(direction:-1|1){
     if(disposed||locked()||!week||options.view==='month')return;
     const bounds=bookingWeekBounds(index,week,weekStart());
-    if(delta<0?!bounds.previous:!bounds.next)return;
-    week=shiftCivilDate(week,delta);render();
+    if(direction<0?!bounds.previous:!bounds.next)return;
+    week=shiftBookingWeek(week,direction,weekStart());render();
   }
-  const goPrevious=()=>navigate(-7),goNext=()=>navigate(7);
+  const goPrevious=()=>navigate(-1),goNext=()=>navigate(1);
   function clickDay(event:MouseEvent){
     const target=event.target;
     if(disposed||event.defaultPrevented||!target||typeof (target as Element).closest!=='function')return;

@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+const moduleUrl=new URL('../dist/index.js',import.meta.url).href;
+function inZone(zone,code){
+  const result=spawnSync(process.execPath,['--input-type=module','-e',
+    'import assert from "node:assert/strict"; import * as booking from '+JSON.stringify(moduleUrl)+';'+
+    'const {createBookingIndex,bookingWeek,bookingWeekDates,bookingWeekBounds,parseCivilDate,formatCivilDate}=booking;'+
+    "const data=createBookingIndex(['2011-12-23','2011-12-29','2011-12-31','2012-01-06'].map(date=>({date,slots:[{id:'slot',label:'10:00'}]})));"+
+    'const keys=(date,start)=>bookingWeekDates(date,start).map(day=>day.key);'+
+    'const week=(date,start)=>bookingWeek(data,{date,slotId:null},undefined,start);'+code],
+    {env:{...process.env,TZ:zone},encoding:'utf8',timeout:5000});
+  assert.equal(result.status,0,result.stderr||String(result.error));
+}
+test('Monday week omits the skipped civil day without moving other dates',()=>inZone('Pacific/Apia',`
+  assert.deepEqual(keys(week('2011-12-31',1),1),['2011-12-26','2011-12-27','2011-12-28','2011-12-29','2011-12-31','2012-01-01']);
+`));
+test('a skipped Friday week start keeps the nominal Friday through Thursday interval',()=>inZone('Pacific/Apia',`
+  const w=week('2011-12-31',5);
+  assert.equal(formatCivilDate(w),'2011-12-31');
+  assert.deepEqual(keys(w,5),['2011-12-31','2012-01-01','2012-01-02','2012-01-03','2012-01-04','2012-01-05']);
+  assert.deepEqual(bookingWeekBounds(data,w,5),{previous:true,next:true});
+`));
+test('a skipped last day leaves the previous six days intact',()=>inZone('Pacific/Apia',`
+  assert.deepEqual(keys(week('2011-12-29',6),6),['2011-12-24','2011-12-25','2011-12-26','2011-12-27','2011-12-28','2011-12-29']);
+`));
+test('week navigation crosses the skipped start and round trips',()=>inZone('Pacific/Apia',`
+  const first=week('2011-12-23',5),middle=booking.shiftBookingWeek(first,1,5),last=booking.shiftBookingWeek(middle,1,5);
+  assert.equal(formatCivilDate(middle),'2011-12-31');
+  assert.equal(formatCivilDate(last),'2012-01-06');
+  assert.equal(formatCivilDate(booking.shiftBookingWeek(last,-1,5)),'2011-12-31');
+  assert.equal(formatCivilDate(booking.shiftBookingWeek(middle,-1,5)),'2011-12-23');
+  assert.deepEqual(bookingWeekBounds(data,first,5),{previous:false,next:true});
+  assert.deepEqual(bookingWeekBounds(data,last,5),{previous:true,next:false});
+`));
+test('week bounds ignore time of day',()=>inZone('Pacific/Apia',`
+  const first=week('2011-12-23',5);first.setHours(23);
+  const last=week('2012-01-06',5);last.setHours(0);
+  assert.deepEqual(bookingWeekBounds(data,first,5),{previous:false,next:true});
+  assert.deepEqual(bookingWeekBounds(data,last,5),{previous:true,next:false});
+`));
+test('legacy one-argument week dates preserve the supplied weekday',()=>inZone('Pacific/Apia',`
+  assert.deepEqual(keys(parseCivilDate('2012-01-04')),['2012-01-04','2012-01-05','2012-01-06','2012-01-07','2012-01-08','2012-01-09','2012-01-10']);
+`));
+test('year boundaries expose only supported civil dates',()=>inZone('UTC',`
+  for(const [date,expected] of [
+    ['0000-01-01',['0000-01-01','0000-01-02']],
+    ['9999-12-31',['9999-12-27','9999-12-28','9999-12-29','9999-12-30','9999-12-31']]
+  ]){
+    const schedule=createBookingIndex([{date,slots:[{id:'one',label:'09:00'}]}]);
+    assert.deepEqual(keys(bookingWeek(schedule,null),1),expected);
+  }
+`));

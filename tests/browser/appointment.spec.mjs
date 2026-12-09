@@ -40,3 +40,33 @@ test('clearing the nested time selection on form reset keeps booking state in sy
  await expect(radio).not.toBeChecked();await expect(confirm).toBeDisabled();
  expect(await page.evaluate(()=>window.api.booking.value)).toEqual({date:'2026-07-14',slotId:null});
 });
+
+test.describe('civil weeks with a missing day',()=>{
+  test.use({timezoneId:'Pacific/Apia'});
+  test('navigation retains the nominal week and does not invent an unavailable date',async({page})=>{
+    await page.evaluate(()=>window.api.booking.update({
+      days:['2011-12-23','2011-12-29','2011-12-31','2012-01-06'].map(date=>({date,slots:[{id:'a',label:'09:00'}]})),
+      value:{date:'2011-12-23',slotId:null},weekStartsOn:5,timeZone:'Pacific/Apia'
+    }));
+    const previous=page.getByRole('button',{name:'Previous week'}),next=page.getByRole('button',{name:'Next week'});
+    await expect(previous).toBeDisabled();
+    await next.click();
+    await expect(page.locator('[data-booking-date]')).toHaveCount(6);
+    await expect(page.locator('[data-booking-date="2011-12-30"]')).toHaveCount(0);
+    await expect(page.locator('[data-booking-date="2012-01-06"]')).toHaveCount(0);
+    await expect(page.locator('[data-booking-date="2011-12-31"]')).toBeEnabled();
+    await next.click();
+    await expect(page.locator('[data-booking-date="2012-01-06"]')).toBeEnabled();
+    await expect(next).toBeDisabled();
+    await previous.click();
+    await page.locator('[data-booking-date="2011-12-31"]').click();
+    await page.getByRole('radio',{name:'09:00'}).check();
+    await page.getByRole('button',{name:'Confirm appointment'}).click();
+    expect(await page.evaluate(()=>window.api.requests)).toEqual([{date:'2011-12-31',slot:{id:'a',label:'09:00'},timeZone:'Pacific/Apia'}]);
+    await previous.click();
+    await expect(previous).toBeDisabled();
+    await page.evaluate(()=>window.api.booking.update({weekStartsOn:6,value:{date:'2011-12-29',slotId:null}}));
+    await expect(page.locator('[data-booking-date]')).toHaveCount(6);
+    await expect(page.locator('[data-booking-date="2011-12-29"]')).toHaveAttribute('aria-pressed','true');
+  });
+});

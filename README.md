@@ -36,9 +36,10 @@ const booking = mountAppointmentBooking(document.querySelector<HTMLElement>('#bo
 | `selectedTimeSlot(slots, id)` | Returns the enabled matching slot or undefined. |
 | `hasAvailableSlots(slots)` | Tests for any enabled slot. |
 | `createBookingIndex(days)` | Returns date-ordered availability, lookup maps, enabled dates and first/last dates. |
-| `bookingWeek(index, selection, initialDate?, weekStartsOn = 1)` | Returns the start of the selected/initial/first available week or undefined. |
+| `bookingWeek(index, selection, initialDate?, weekStartsOn = 1)` | Returns the first representable local date of the selected/initial/first available nominal week, or undefined. |
 | `bookingWeekBounds(index, week, weekStartsOn = 1)` | Returns previous/next navigation availability. |
-| `bookingWeekDates(week)` | Returns dated keys for a week, or an empty array without a week. |
+| `bookingWeekDates(week, weekStartsOn?)` | Returns representable dated keys in the nominal week, omitting unavailable local civil days and unsupported years. Without a week returns an empty array. Omit the second argument to start on the supplied date's weekday, or pass the same configured weekday as `bookingWeek` (including 1 for Monday). |
+| `shiftBookingWeek(week, direction, weekStartsOn = 1)` | Moves to the adjacent nominal week (`direction` is -1 or 1), using its first representable local date. |
 | `selectBookingDate(index, selection, date, locked = false)` | Selects an available date and clears its slot; invalid or locked changes retain the selection. |
 | `selectBookingTime(index, selection, id, locked = false)` | Selects an enabled slot or clears it with null; invalid or locked changes retain the selection. |
 | `bookingRequest(index, selection, timeZone?, locked = false)` | Returns a validated request or undefined; performs no reservation. |
