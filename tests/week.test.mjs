@@ -51,3 +51,27 @@ test('year boundaries expose only supported civil dates',()=>inZone('UTC',`
     assert.deepEqual(keys(bookingWeek(schedule,null),1),expected);
   }
 `));
+
+test('week dates remain civil across spring and autumn clock changes in different zones',()=>{
+ const cases=[
+  ['Europe/Stockholm','2026-03-29',['2026-03-23','2026-03-24','2026-03-25','2026-03-26','2026-03-27','2026-03-28','2026-03-29'],'2026-03-30','2026-03-16'],
+  ['Europe/Stockholm','2026-10-25',['2026-10-19','2026-10-20','2026-10-21','2026-10-22','2026-10-23','2026-10-24','2026-10-25'],'2026-10-26','2026-10-12'],
+  ['America/New_York','2026-03-08',['2026-03-02','2026-03-03','2026-03-04','2026-03-05','2026-03-06','2026-03-07','2026-03-08'],'2026-03-09','2026-02-23'],
+  ['America/New_York','2026-11-01',['2026-10-26','2026-10-27','2026-10-28','2026-10-29','2026-10-30','2026-10-31','2026-11-01'],'2026-11-02','2026-10-19'],
+ ];
+ for(const [zone,date,expected,after,before] of cases){
+  inZone(zone,`
+   const empty=createBookingIndex([]);
+   const w=bookingWeek(empty,null,${JSON.stringify(date)},1);
+   const expected=${JSON.stringify(expected)};
+   const entries=bookingWeekDates(w,1);
+   assert.deepEqual(entries.map(day=>day.key),expected);
+   assert.deepEqual(entries.map(day=>formatCivilDate(day.date)),expected);
+   assert.deepEqual(entries.map(day=>day.date.getDay()),[1,2,3,4,5,6,0]);
+   assert.equal(formatCivilDate(booking.shiftBookingWeek(w,1,1)),${JSON.stringify(after)});
+   assert.equal(formatCivilDate(booking.shiftBookingWeek(w,-1,1)),${JSON.stringify(before)});
+   assert.equal(formatCivilDate(booking.shiftBookingWeek(booking.shiftBookingWeek(w,1,1),-1,1)),expected[0]);
+   assert.equal(formatCivilDate(booking.shiftBookingWeek(booking.shiftBookingWeek(w,-1,1),1,1)),expected[0]);
+  `);
+ }
+});
