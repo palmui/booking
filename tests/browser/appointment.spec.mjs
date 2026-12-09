@@ -3,18 +3,32 @@ test.beforeEach(async({page})=>{await page.goto('/tests/browser/appointment.html
 test('week navigation, disabled dates, slot selection and confirmation use current availability',async({page})=>{
  const next=page.getByRole('button',{name:'Next week'}),prev=page.getByRole('button',{name:'Previous week'}),confirm=page.getByRole('button',{name:'Confirm appointment'});
  await expect(prev).toBeDisabled();await expect(confirm).toBeDisabled();
- await expect(page.getByRole('radio',{name:/10:00/})).toBeDisabled();
+ const blocked=page.getByRole('radio',{name:/10:00/});
+ await expect(blocked).toBeDisabled();
+ await blocked.evaluate(input=>{input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));});
+ await expect(blocked).not.toBeChecked();
+ expect(await page.evaluate(()=>({value:window.api.booking.value,events:window.api.events,requests:window.api.requests}))).toEqual({value:{date:'2026-07-14',slotId:null},events:[],requests:[]});
  await page.getByRole('radio',{name:'09:00'}).check();await expect(confirm).toBeEnabled();
  await confirm.click();expect(await page.evaluate(()=>window.api.requests)).toEqual([{date:'2026-07-14',slot:{id:'a',label:'09:00'},timeZone:'Europe/Stockholm'}]);
  await next.click();await expect(next).toBeDisabled();await expect(prev).toBeEnabled();
- await expect(page.locator('[data-booking-date="2026-07-20"]')).toBeDisabled();
+ const unavailable=page.locator('[data-booking-date="2026-07-20"]');
+ await expect(unavailable).toBeDisabled();
+ await unavailable.evaluate(button=>button.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+ expect(await page.evaluate(()=>({value:window.api.booking.value,events:window.api.events}))).toEqual({value:{date:'2026-07-14',slotId:'a'},events:[{date:'2026-07-14',slotId:'a'}]});
  await page.locator('[data-booking-date="2026-07-21"]').click();await expect(confirm).toBeDisabled();
+ expect(await page.evaluate(()=>window.api.booking.value)).toEqual({date:'2026-07-21',slotId:null});
  await page.getByRole('radio',{name:'12:00'}).check();await expect(confirm).toBeEnabled();
  await page.evaluate(()=>window.api.booking.update({pending:true}));
  await expect(page.locator('.palm-ui-appointment-booking')).toHaveAttribute('aria-busy','true');
- await expect(page.getByRole('button',{name:'Confirming…'})).toBeDisabled();
+ const pending=page.getByRole('button',{name:'Confirming…'});await expect(pending).toBeDisabled();
+ await pending.evaluate(button=>button.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+ await expect(prev).toBeDisabled();await expect(page.getByRole('radio',{name:'12:00'})).toBeDisabled();
+ expect(await page.evaluate(()=>window.api.requests.length)).toBe(1);
  await page.evaluate(()=>window.api.booking.update({pending:false,days:window.api.days.slice(0,2)}));
- await expect(confirm).toBeDisabled();expect(await page.evaluate(()=>window.api.requests.length)).toBe(1);
+ await expect(confirm).toBeDisabled();
+ await confirm.evaluate(button=>button.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+ expect(await page.evaluate(()=>window.api.requests)).toEqual([{date:'2026-07-14',slot:{id:'a',label:'09:00'},timeZone:'Europe/Stockholm'}]);
+ expect(await page.evaluate(()=>window.api.events)).toEqual([{date:'2026-07-14',slotId:'a'},{date:'2026-07-21',slotId:null},{date:'2026-07-21',slotId:'a'}]);
 });
 test('month view and external updates preserve the public selection without emitting; destroy preserves host',async({page})=>{
  await page.evaluate(()=>window.api.booking.update({view:'month'}));
@@ -27,7 +41,9 @@ test('month view and external updates preserve the public selection without emit
  await expect(page.getByRole('alert')).toHaveText('Unavailable');
  await expect(page.getByRole('button',{name:'Confirm appointment'})).toHaveCount(0);
  expect(await page.evaluate(()=>window.api.events)).toEqual([{date:'2026-07-16',slotId:null}]);
- await page.evaluate(()=>{const snapshot=window.api.booking.value;snapshot.date='invalid';window.api.booking.destroy();window.api.booking.destroy()});
+ expect(await page.evaluate(()=>{const snapshot=window.api.booking.value;snapshot.date='invalid';snapshot.slotId='wrong';return window.api.booking.value})).toEqual({date:'2026-07-16',slotId:'a'});
+ await expect(page.locator('[data-booking-date="2026-07-16"]')).toHaveAttribute('aria-pressed','true');
+ await page.evaluate(()=>{window.api.booking.destroy();window.api.booking.destroy()});
  await expect(page.locator('.palm-ui-appointment-booking')).toHaveCount(0);await expect(page.locator('#keep')).toHaveText('Keep');
 });
 
@@ -38,7 +54,7 @@ test('clearing the nested time selection on form reset keeps booking state in sy
  await radio.check();await expect(confirm).toBeEnabled();
  await page.evaluate(()=>document.querySelector('form').reset());
  await expect(radio).not.toBeChecked();await expect(confirm).toBeDisabled();
- expect(await page.evaluate(()=>window.api.booking.value)).toEqual({date:'2026-07-14',slotId:null});
+ expect(await page.evaluate(()=>({value:window.api.booking.value,events:window.api.events,requests:window.api.requests}))).toEqual({value:{date:'2026-07-14',slotId:null},events:[{date:'2026-07-14',slotId:'a'},{date:'2026-07-14',slotId:null}],requests:[]});
 });
 
 test.describe('civil weeks with a missing day',()=>{
@@ -69,4 +85,19 @@ test.describe('civil weeks with a missing day',()=>{
     await expect(page.locator('[data-booking-date]')).toHaveCount(6);
     await expect(page.locator('[data-booking-date="2011-12-29"]')).toHaveAttribute('aria-pressed','true');
   });
+});
+
+test('refreshing availability with the same slot ID uses the current slot, not the previously selected object',async({page})=>{
+ const confirm=page.getByRole('button',{name:'Confirm appointment'});
+ await page.getByRole('radio',{name:'09:00'}).check();
+ await page.evaluate(()=>window.api.booking.update({days:window.api.days.map(day=>day.date==='2026-07-14'?{...day,slots:[{id:'a',label:'09:30',description:'Updated'}]}:day)}));
+ await expect(page.getByRole('radio',{name:/09:30/})).toBeChecked();
+ await confirm.click();
+ expect(await page.evaluate(()=>window.api.requests)).toEqual([{date:'2026-07-14',slot:{id:'a',label:'09:30',description:'Updated'},timeZone:'Europe/Stockholm'}]);
+ await page.evaluate(()=>window.api.booking.update({days:window.api.days.map(day=>day.date==='2026-07-14'?{...day,slots:[{id:'a',label:'09:30',disabled:true}]}:day)}));
+ await expect(confirm).toBeDisabled();
+ await confirm.evaluate(button=>button.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})));
+ expect(await page.evaluate(()=>window.api.requests.length)).toBe(1);
+ await expect(page.getByRole('radio',{name:/09:30/})).not.toBeChecked();
+ expect(await page.evaluate(()=>window.api.events)).toEqual([{date:'2026-07-14',slotId:'a'}]);
 });
