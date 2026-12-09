@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/appointment.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('week navigation, disabled dates, slot selection and confirmation use current availability',async({page})=>{
  const next=page.getByRole('button',{name:'Next week'}),prev=page.getByRole('button',{name:'Previous week'}),confirm=page.getByRole('button',{name:'Confirm appointment'});

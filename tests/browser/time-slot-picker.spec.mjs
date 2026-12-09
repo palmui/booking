@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './coverage-fixture.mjs';
 test.beforeEach(async({page})=>{await page.goto('/tests/browser/fixture.html');await expect(page.locator('body')).toHaveAttribute('data-ready','true');});
 test('slots use native radio keyboard and external form submission/reset',async({page})=>{
  const a=page.getByRole('radio',{name:'09:00'}),b=page.getByRole('radio',{name:'10:00'}),c=page.getByRole('radio',{name:/11:00/});
