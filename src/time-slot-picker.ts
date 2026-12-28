@@ -92,7 +92,7 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
  }
  root.addEventListener('change',change);
  render();host.append(root);
- const reset=listenFormReset(root,{capture(){
+ const resetHandler={capture(){
    const captured=revision;
    return ()=>{
      if(disposed)return;
@@ -101,7 +101,13 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
      const ticket=++revision,changed=value!==next;
      value=next;render();if(changed&&!disposed&&ticket===revision)options.onChange?.(value);
    };
- }});
- return {element:root,get value(){return value;},update(next){if(disposed)return;const merged={...options,...next};assertUnique(merged.slots);options=merged;if('value'in next){revision++;value=next.value??null;}render();},
+ }};
+ let resetRoot=root.getRootNode(),reset=listenFormReset(root,resetHandler);
+ function refreshResetOwner(){
+   if(disposed)return;
+   const current=root.getRootNode();if(current===resetRoot)return;
+   reset();resetRoot=current;reset=listenFormReset(root,resetHandler);
+ }
+ return {element:root,get value(){return value;},update(next){if(disposed)return;const merged={...options,...next};assertUnique(merged.slots);options=merged;if('value'in next){revision++;value=next.value??null;}render();refreshResetOwner();},
  destroy(){if(disposed)return;disposed=true;reset();root.removeEventListener('change',change);rows.clear();root.remove();}};
 }
