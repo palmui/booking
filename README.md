@@ -52,7 +52,7 @@ const booking = mountAppointmentBooking(document.querySelector<HTMLElement>('#bo
 - `mountTimeSlotPicker(host, options)` takes slots, label/emptyLabel/unavailableLabel, variant (soft/solid), layout (grid/list), columns, disabled/required, name/form, optional value, `onChange(value)` and `renderSlot({slot, selected}, document)`. Duplicate slot IDs throw RangeError. Returns readonly element/value, partial update and destroy; supports native radio controls and form reset.
 - `mountAppointmentBooking(host, options)` takes days, initialDate, locale, timeZone, weekStartsOn, showConfirm, disabled, pending, error, partial labels, optional value, week/month view, onChange, onConfirm and renderSlot. Returns readonly element/value, partial update and destroy. The selection getter returns a defensive snapshot. Confirm emits a validated request only. Month view requires the compatible editable date-picker field.
 
-Programmatic updates are silent. Destroy removes the owned subtree and releases its resources.
+Time-slot reset restores the original selection only if the slot still exists and is enabled; otherwise it clears the selection and notifies once if the value changed. It never picks an alternative automatically. A later reset can restore the original slot if it becomes available again. Programmatic updates are silent. Destroy removes the owned subtree and releases its resources.
 
 [Booking guide](https://github.com/palmui/palmui.github.io/blob/main/docs/components/booking.md) · [Vue adapter](https://github.com/palmui/vue/tree/main/packages/booking). The gallery uses pinned dependencies, which may differ from the current source.
 

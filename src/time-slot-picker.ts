@@ -58,7 +58,8 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
      optionalForm(input);
      if(input.disabled!==disabled)input.disabled=disabled;
      if(input.required!==required)input.required=required;
-     if(input.defaultChecked!==(slot.id===baseline))input.defaultChecked=slot.id===baseline;
+     const defaultChecked=slot.id===baseline&&!disabled;
+     if(input.defaultChecked!==defaultChecked)input.defaultChecked=defaultChecked;
      if(input.checked!==(slot.id===selected))input.checked=slot.id===selected;
      const scope={slot,selected:slot.id===selected};
      if(options.renderSlot){delete row.presentation;content.replaceChildren(options.renderSlot(scope,document));}
@@ -96,8 +97,9 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
    return ()=>{
      if(disposed)return;
      if(captured!==revision){render();return;}
-     const ticket=++revision,changed=value!==baseline;
-     value=baseline;render();if(changed&&!disposed&&ticket===revision)options.onChange?.(value);
+     const next=selectedTimeSlot(options.slots,baseline)?.id??null;
+     const ticket=++revision,changed=value!==next;
+     value=next;render();if(changed&&!disposed&&ticket===revision)options.onChange?.(value);
    };
  }});
  return {element:root,get value(){return value;},update(next){if(disposed)return;const merged={...options,...next};assertUnique(merged.slots);options=merged;if('value'in next){revision++;value=next.value??null;}render();},
