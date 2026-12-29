@@ -23,6 +23,62 @@ test('silent external update and keyed reorder retain elements; destroy preserve
  }finally{await original.dispose();}
 });
 
+for (const root of ['document','closed']) {
+  for (const timing of ['replace during render','retain key during render','replace after render','ordinary render']) {
+    test(`slot form state stays current for ${timing} in ${root}`,async({page})=>{
+      const actual=await page.evaluate(async({root,timing})=>{
+        const {mountTimeSlotPicker}=await import('/dist/index.js');
+        const container=document.createElement('div');
+        document.body.prepend(container);
+        const tree=root==='closed'?container.attachShadow({mode:'closed'}):container;
+        const form=tree.appendChild(document.createElement('form'));
+        const host=form.appendChild(document.createElement('div'));
+        const marker=host.appendChild(document.createElement('span'));
+        const a={id:'a',label:'09:00'},b={id:'b',label:'10:00'},c={id:'c',label:'11:00'};
+        const changed=[];
+        const binding=mountTimeSlotPicker(host,{slots:[a,b],value:'a',name:'appointment-time',onChange:value=>changed.push(value)});
+        const read=()=>({
+          value:binding.value,
+          radios:[...form.querySelectorAll('input[type="radio"]')].map(input=>({
+            id:input.value,label:input.closest('label').textContent,checked:input.checked,
+          })),
+          serialized:new FormData(form).getAll('appointment-time'),
+        });
+        const latest={slots:[c],value:'c',renderSlot:undefined};
+        const retained={slots:[{...a,label:'11:00'}],renderSlot:undefined};
+        let nested=null;
+        const visited=[];
+        try {
+          binding.update({slots:[a,b],value:'a',renderSlot({slot}){
+            visited.push(slot.id);
+            if(visited.length===1&&timing.endsWith('during render')){
+              binding.update(timing==='retain key during render'?retained:latest);
+              nested=read();
+            }
+            return 'Custom '+slot.label;
+          }});
+          if(timing==='replace after render') binding.update(latest);
+          const final=read();
+          binding.destroy();binding.destroy();
+          return {nested,final,visited,changed,markerPreserved:host.firstChild===marker&&host.childNodes.length===1};
+        } finally {
+          binding.destroy();container.remove();
+        }
+      },{root,timing});
+      const replacement={value:'c',radios:[{id:'c',label:'11:00',checked:true}],serialized:['c']};
+      const retained={value:'a',radios:[{id:'a',label:'11:00',checked:true}],serialized:['a']};
+      const ordinary={
+        value:'a',
+        radios:[{id:'a',label:'Custom 09:00',checked:true},{id:'b',label:'Custom 10:00',checked:false}],
+        serialized:['a'],
+      };
+      const during=timing.endsWith('during render');
+      const expected=timing==='retain key during render'?retained:timing==='ordinary render'?ordinary:replacement;
+      expect(actual).toEqual({nested:during?expected:null,final:expected,visited:during?['a']:['a','b'],changed:[],markerPreserved:true});
+    });
+  }
+}
+
 test('grid reduces columns in narrow containers, not only narrow viewports',async({page})=>{
  const group=page.getByRole('group',{name:'Time'}),grid=group.locator('.palm-ui-time-slot-picker__grid');
  await group.evaluate(el=>{el.style.inlineSize='300px';el.style.maxInlineSize='100%';});

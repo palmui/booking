@@ -25,7 +25,7 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
  const document=host.ownerDocument,root=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('div'),empty=document.createElement('p');
  root.className='palm-ui-time-slot-picker';grid.className='palm-ui-time-slot-picker__grid';empty.className='palm-ui-time-slot-picker__empty';empty.setAttribute('role','status');root.append(legend);
  const group='palm-ui-time-slot-picker-native-'+(++sequence);
- let options={...initial},value=initial.value??null,disposed=false,revision=0;
+ let options={...initial},value=initial.value??null,disposed=false,revision=0,renderVersion=0;
  const baseline=value;
  type Row={label:HTMLLabelElement,input:HTMLInputElement,content:HTMLSpanElement,presentation?:{title:string;description:string|undefined}};
  const rows=new Map<string,Row>();
@@ -37,6 +37,8 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
    return {label,input,content};
  }
  function render(){
+   const version=++renderVersion;
+   const isCurrentRender=()=>!disposed&&version===renderVersion;
    const activeElement=()=> (root.getRootNode() as Document|ShadowRoot).activeElement??null;
    const focused=activeElement(),ownedFocus=root.contains(focused);
    const selected=selectedTimeSlot(options.slots,value)?.id;
@@ -49,7 +51,10 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
    const heading=options.label??'Время записи';
    if(legend.textContent!==heading)legend.textContent=heading;
    const existing=new Set(options.slots.map(slot=>slot.id));
-   for(const [id,row] of rows)if(!existing.has(id)){row.label.remove();rows.delete(id);}
+   for(const [id,row] of rows)if(!existing.has(id)){
+     rows.delete(id);row.label.remove();
+     if(!isCurrentRender())return;
+   }
    for(const [index,slot] of options.slots.entries()){
      let row=rows.get(slot.id);if(!row){row=createRow(slot.id);rows.set(slot.id,row);}
      const {input,content,label}=row;
@@ -62,18 +67,29 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
      if(input.defaultChecked!==defaultChecked)input.defaultChecked=defaultChecked;
      if(input.checked!==(slot.id===selected))input.checked=slot.id===selected;
      const scope={slot,selected:slot.id===selected};
-     if(options.renderSlot){delete row.presentation;content.replaceChildren(options.renderSlot(scope,document));}
-     else{
+     if(options.renderSlot){
+       const rendered=options.renderSlot(scope,document);
+       if(!isCurrentRender())return;
+       delete row.presentation;
+       content.replaceChildren(rendered);
+     }else{
        const description=slot.description||slot.disabled?slot.description??options.unavailableLabel??'Недоступно':undefined;
        if(!row.presentation||row.presentation.title!==slot.label||row.presentation.description!==description){
-         const title=document.createElement('span');title.textContent=slot.label;content.replaceChildren(title);
-         if(description!==undefined){const small=document.createElement('small');small.textContent=description;content.append(small);}
+         const title=document.createElement('span');title.textContent=slot.label;
+         const children=[title];
+         if(description!==undefined){const small=document.createElement('small');small.textContent=description;children.push(small);}
          row.presentation={title:slot.label,description};
+         content.replaceChildren(...children);
        }
      }
-     if(grid.children[index]!==label)grid.insertBefore(label,grid.children[index]??null);
+     if(!isCurrentRender())return;
+     if(grid.children[index]!==label){
+       grid.insertBefore(label,grid.children[index]??null);
+       if(!isCurrentRender())return;
+     }
    }
    if(options.slots.length){if(grid.parentNode!==root)root.append(grid);}else grid.remove();
+   if(!isCurrentRender())return;
    if(!hasAvailableSlots(options.slots)){empty.textContent=options.emptyLabel??'Нет доступных слотов';if(empty.parentNode!==root)root.append(empty);}else empty.remove();
    if(ownedFocus&&!root.disabled){
      const current=activeElement();
