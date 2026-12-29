@@ -1,4 +1,5 @@
 import { listenFormReset } from '@palmui/core';
+import { canRecoverFocus } from './focus.js';
 import { timeSlotColumns, selectedTimeSlot, hasAvailableSlots } from './model.js';
 import type { TimeSlot, TimeSlotPickerProps } from './types.js';
 
@@ -13,7 +14,6 @@ export interface TimeSlotPickerBinding {
   update(options:Partial<NativeTimeSlotPickerOptions>):void;
   destroy():void;
 }
-let sequence=0;
 function check(document:Document):SVGSVGElement{
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
  for(const [key,value] of Object.entries({class:'palm-ui-time-slot-picker__check',width:'16',height:'16',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
@@ -24,7 +24,9 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
  assertUnique(initial.slots);
  const document=host.ownerDocument,root=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('div'),empty=document.createElement('p');
  root.className='palm-ui-time-slot-picker';grid.className='palm-ui-time-slot-picker__grid';empty.className='palm-ui-time-slot-picker__empty';empty.setAttribute('role','status');root.append(legend);
- const group='palm-ui-time-slot-picker-native-'+(++sequence);
+ // Independent bundles and pickers moved between documents need distinct names.
+ const crypto=document.defaultView?.crypto??globalThis.crypto;
+ const group='palm-ui-time-slot-picker-native-'+crypto.getRandomValues(new Uint32Array(4)).join('-');
  let options={...initial},value=initial.value??null,disposed=false,revision=0,renderVersion=0;
  const baseline=value;
  type Row={label:HTMLLabelElement,input:HTMLInputElement,content:HTMLSpanElement,presentation?:{title:string;description:string|undefined}};
@@ -91,9 +93,10 @@ export function mountTimeSlotPicker(host:HTMLElement,initial:NativeTimeSlotPicke
    if(options.slots.length){if(grid.parentNode!==root)root.append(grid);}else grid.remove();
    if(!isCurrentRender())return;
    if(!hasAvailableSlots(options.slots)){empty.textContent=options.emptyLabel??'Нет доступных слотов';if(empty.parentNode!==root)root.append(empty);}else empty.remove();
-   if(ownedFocus&&!root.disabled){
+   if(focused&&ownedFocus&&!root.disabled){
      const current=activeElement();
-     if(!current||current===document.body||current===document.documentElement||current===focused&&focused?.matches(':disabled')){
+     const lostFocus=!current||current===document.body||current===document.documentElement||current===focused&&focused.matches(':disabled');
+     if(lostFocus&&canRecoverFocus(root,focused)){
        const retained=focused&&root.contains(focused)&&!focused.matches(':disabled')?focused as HTMLElement:undefined;
        const fallback=selected===undefined?undefined:rows.get(selected)?.input;
        (retained??fallback??[...rows.values()].find(row=>!row.input.matches(':disabled'))?.input)?.focus({preventScroll:true});

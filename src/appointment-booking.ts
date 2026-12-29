@@ -1,4 +1,5 @@
 import { mountDatePickerField, type DatePickerOptions } from '@palmui/date-picker';
+import { canRecoverFocus } from './focus.js';
 import { mountTimeSlotPicker, type TimeSlotPickerBinding, type NativeTimeSlotPickerOptions } from './time-slot-picker.js';
 import { createBookingIndex, bookingWeek, bookingWeekBounds, bookingWeekDates, parseCivilDate, formatCivilDate, shiftBookingWeek, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from './model.js';
 import type { AppointmentBookingProps, AppointmentRequest, AppointmentSelection } from './types.js';
@@ -143,7 +144,13 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
     if(disposed||locked()||!week||options.view==='month')return;
     const bounds=bookingWeekBounds(index,week,weekStart());
     if(direction<0?!bounds.previous:!bounds.next)return;
+    const trigger=direction<0?previous:next;
+    const fallback=direction<0?next:previous;
+    const hadFocus=(root.getRootNode() as Document|ShadowRoot).activeElement===trigger;
     week=shiftBookingWeek(week,direction,weekStart());render();
+    if(hadFocus&&!disposed&&trigger.disabled&&!fallback.matches(':disabled')&&canRecoverFocus(root,trigger)){
+      fallback.focus({preventScroll:true});
+    }
   }
   const goPrevious=()=>navigate(-1),goNext=()=>navigate(1);
   function clickDay(event:MouseEvent){
