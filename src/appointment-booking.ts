@@ -1,7 +1,7 @@
 import { mountDatePickerField, type DatePickerOptions } from '@palmui/date-picker';
 import { canRecoverFocus } from './focus.js';
 import { mountTimeSlotPicker, type TimeSlotPickerBinding, type NativeTimeSlotPickerOptions } from './time-slot-picker.js';
-import { createBookingIndex, bookingWeek, bookingWeekBounds, bookingWeekDates, parseCivilDate, formatCivilDate, shiftBookingWeek, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from './model.js';
+import { createBookingIndex, bookingWeek, bookingWeekBounds, bookingWeekDates, clampBookingWeek, parseCivilDate, formatCivilDate, shiftBookingWeek, normalizeWeekStart, selectedTimeSlot, bookingLabels, selectBookingDate, selectBookingTime, bookingRequest } from './model.js';
 import type { AppointmentBookingProps, AppointmentRequest, AppointmentSelection } from './types.js';
 
 export interface NativeAppointmentBookingOptions extends AppointmentBookingProps {
@@ -52,14 +52,17 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
   footer.append(confirm);datePanel.append(heading);panels.append(datePanel,timePanel);root.append(panels);
   let time:TimeSlotPickerBinding|undefined;
   let calendar:ReturnType<typeof mountDatePickerField>|undefined;
-  let calendarIdentity:readonly unknown[]|undefined;
+  let calendarInitialDate:string|undefined;
   const days=new Map<string,HTMLButtonElement>();
   const locked=()=>Boolean(options.disabled||options.pending);
   const labels=()=>bookingLabels(options.locale,options.labels);
   const selectedDate=()=>parseCivilDate(value?.date);
   const locale=()=>options.locale??'ru';
   const weekStart=()=>normalizeWeekStart(options.weekStartsOn);
-  const fullDate=()=>new Intl.DateTimeFormat(locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const fullDate=()=>new Intl.DateTimeFormat(locale(),{
+    weekday:'long',day:'numeric',month:'long',year:'numeric',
+    ...(options.view==='month'?{calendar:'gregory'}:{}),
+  });
   function change(selection:AppointmentSelection|null){
     if(disposed||selection===value)return;
     const dateChanged=selection?.date!==value?.date;
@@ -71,7 +74,7 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
   function chooseDate(key:string){if(!rendering)change(selectBookingDate(index,value,key,locked()));}
   function chooseTime(id:string|null){if(!rendering)change(selectBookingTime(index,value,id,locked()));}
   function destroyCalendar(){
-    const old=calendar;calendar=undefined;calendarIdentity=undefined;old?.destroy();
+    const old=calendar;calendar=undefined;old?.destroy();
   }
   function renderWeek(){
     destroyCalendar();
@@ -98,22 +101,26 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
   function renderMonth(){
     nav.remove();dayGrid.remove();empty.remove();
     const date=selectedDate(),selected=date&&index.enabled.has(value!.date)?date:null;
-    const baseline=date??parseCivilDate(options.initialDate)??index.first;
-    const identity=[index,locale(),weekStart(),options.initialDate];
-    const changed=!calendarIdentity||identity.some((entry,i)=>entry!==calendarIdentity![i]);
+    const active=(root.getRootNode() as Document|ShadowRoot).activeElement;
+    const focused=active&&calendar?.element.contains(active)?active:null;
+    const focusedDay=focused?.getAttribute('data-day-ordinal');
+    const reset=calendarInitialDate!==options.initialDate;
     const settings:DatePickerOptions={
       view:'calendar',inline:true,mode:'single',locale:locale(),disabled:locked(),weekStartsOn:weekStart(),showToday:false,showOutsideDays:false,monthYearNavigation:true,clearable:false,
       minDate:index.first??null,maxDate:index.last??null,
-      ...(baseline?{now:()=>new Date(baseline)}:{}),
+      now:()=>selectedDate()??parseCivilDate(options.initialDate)??index.first??new Date(),
       disabledDate:day=>!index.enabled.has(formatCivilDate(day)),
     };
-    if(changed||!calendar){
-      const focused=Boolean(calendar?.element.contains((root.getRootNode() as Document|ShadowRoot).activeElement));
+    if(reset||!calendar){
       destroyCalendar();
       calendar=mountDatePickerField(datePanel,{value:selected,options:settings,onChange:date=>{if(date instanceof Date)chooseDate(formatCivilDate(date));}});
-      calendarIdentity=identity;
-      if(focused&&!locked())calendar.focus();
+      calendarInitialDate=options.initialDate;
     }else calendar.update({value:selected,options:settings});
+    if(focused&&!focused.isConnected&&!locked()&&canRecoverFocus(root,focused)){
+      const day=!reset&&focusedDay?[...calendar.element.querySelectorAll<HTMLButtonElement>('button[data-day-ordinal]:enabled')]
+        .find(button=>button.dataset.dayOrdinal===focusedDay):undefined;
+      if(day)day.focus({preventScroll:true});else calendar.focus();
+    }
   }
   function render(){
     if(disposed)return;
@@ -177,9 +184,11 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
     const merged={...options,...patch};
     const updatedIndex='days' in patch?createBookingIndex(merged.days):index;
     const selection='value' in patch?clone(patch.value):value;
-    const resetWeek=updatedIndex!==index||selection?.date!==value?.date||merged.view!==options.view||merged.initialDate!==options.initialDate||normalizeWeekStart(merged.weekStartsOn)!==weekStart();
+    const resetWeek=selection?.date!==value?.date||merged.view!==options.view||merged.initialDate!==options.initialDate||normalizeWeekStart(merged.weekStartsOn)!==weekStart();
+    const refreshWeek=updatedIndex!==index;
     options=merged;index=updatedIndex;value=selection;
     if(resetWeek)week=bookingWeek(index,value,options.initialDate,weekStart());
+    else if(refreshWeek)week=clampBookingWeek(index,week,weekStart())??bookingWeek(index,value,options.initialDate,weekStart());
     render();
   },destroy};
 }

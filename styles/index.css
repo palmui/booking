@@ -144,6 +144,11 @@
 }
 @media (prefers-reduced-motion: reduce) { .palm-ui-time-slot-picker__card { transition: none; } }
 @media (forced-colors: active) {
+  .palm-ui-time-slot-picker__option :disabled + .palm-ui-time-slot-picker__card {
+    border-color: GrayText;
+    border-style: dashed;
+    color: GrayText;
+  }
   .palm-ui-time-slot-picker__option :checked + .palm-ui-time-slot-picker__card,
   .palm-ui-appointment-booking button[aria-pressed="true"] { outline: 1px solid Highlight; }
 }

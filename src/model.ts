@@ -82,6 +82,14 @@ export function bookingWeekBounds(index:BookingIndex,week:Date|undefined,weekSta
   const current=weekOrdinal(week,weekStartsOn);
   return {previous:current>weekOrdinal(index.first,weekStartsOn),next:current<weekOrdinal(index.last,weekStartsOn)};
 }
+/** Keep a browsed week within the refreshed availability range. */
+export function clampBookingWeek(index:BookingIndex,week:Date|undefined,weekStartsOn=1):Date|undefined{
+  if(!week||!index.first||!index.last)return;
+  const current=weekOrdinal(week,weekStartsOn);
+  if(current<weekOrdinal(index.first,weekStartsOn))return weekAnchor(index.first,0,weekStartsOn);
+  if(current>weekOrdinal(index.last,weekStartsOn))return weekAnchor(index.last,0,weekStartsOn);
+  return week;
+}
 /** Pass the configured week start if the nominal first day may be absent. */
 export function bookingWeekDates(week:Date|undefined,weekStartsOn=week?.getDay()??1):readonly {date:Date;key:string}[]{
   if(!week)return [];
