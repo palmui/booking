@@ -65,7 +65,7 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
     value=clone(selection);
     if(dateChanged&&options.view!=='month')week=bookingWeek(index,value,options.initialDate,weekStart());
     render();
-    options.onChange?.(clone(value));
+    if(!disposed)options.onChange?.(clone(value));
   }
   function chooseDate(key:string){if(!rendering)change(selectBookingDate(index,value,key,locked()));}
   function chooseTime(id:string|null){if(!rendering)change(selectBookingTime(index,value,id,locked()));}
@@ -124,6 +124,7 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
       if(options.view==='month')renderMonth();else renderWeek();
       const timeOptions:NativeTimeSlotPickerOptions={slots,value:chosen?.id??null,label:copy.time,disabled:locked(),unavailableLabel:copy.unavailable,emptyLabel:date?copy.empty:copy.chooseDate,onChange:chooseTime,renderSlot:options.renderSlot};
       if(time)time.update(timeOptions);else time=mountTimeSlotPicker(timePanel,timeOptions);
+      if(disposed)return;
       if(options.error){error.textContent=options.error;if(error.parentNode!==root)root.insertBefore(error,footer.parentNode===root?footer:null);}else error.remove();
       if(options.showConfirm!==false){
         if(date){
@@ -152,8 +153,8 @@ export function mountAppointmentBooking(host:HTMLElement,initial:NativeAppointme
     if(!button||button.matches(':disabled')||days.get(button.dataset.bookingDate??'')!==button)return;
     chooseDate(button.dataset.bookingDate!);
   }
-  function request(){
-    if(disposed||options.showConfirm===false)return;
+  function request(event:MouseEvent){
+    if(disposed||event.defaultPrevented||options.showConfirm===false)return;
     const selected=bookingRequest(index,value,options.timeZone,locked());
     if(selected)options.onConfirm?.(selected);
   }

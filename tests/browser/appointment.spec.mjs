@@ -47,6 +47,112 @@ test('month view and external updates preserve the public selection without emit
  await expect(page.locator('.palm-ui-appointment-booking')).toHaveCount(0);await expect(page.locator('#keep')).toHaveText('Keep');
 });
 
+for (const view of ['week','month']) {
+  for (const retire of [false,true]) {
+    test(`${view} date change ${retire?'stays silent after renderer teardown':'notifies once after rendering'}`,async({page})=>{
+      await page.evaluate(async({view,retire})=>{
+        const {mountAppointmentBooking}=await import('/dist/index.js');
+        const {booking,days}=window.api;
+        const host=document.querySelector('#host');
+        const order=[];
+        window.api.order=order;
+        booking.update({
+          view,
+          renderSlot({slot}){
+            if(slot.label==='11:00'){
+              order.push('rendered destination');
+              if(retire){
+                booking.destroy();
+                order.push([...host.children].map(child=>child.id));
+                mountAppointmentBooking(host,{days,locale:'en',value:{date:'2026-07-14',slotId:null},onChange:value=>order.push({replacement:value})});
+              }
+            }
+            return slot.label;
+          },
+          onChange:value=>order.push({original:value}),
+        });
+      },{view,retire});
+      const day=view==='week'
+        ? page.locator('[data-booking-date="2026-07-16"]')
+        : page.locator('.sdp-calendar__day').filter({hasText:/^16$/});
+      await day.evaluate(button=>{window.api.retiredDay=button;});
+      await day.click();
+      await expect(page.locator('#keep')).toHaveText('Keep');
+      await expect(page.locator('.palm-ui-appointment-booking')).toHaveCount(1);
+      if(retire){
+        await expect(page.getByRole('radio',{name:'09:00'})).toBeVisible();
+        expect(await page.evaluate(()=>window.api.retiredDay.isConnected)).toBe(false);
+        await page.evaluate(()=>window.api.retiredDay.click());
+        await page.getByRole('radio',{name:'09:00'}).check();
+        expect(await page.evaluate(()=>window.api.order)).toEqual([
+          'rendered destination',['keep'],{replacement:{date:'2026-07-14',slotId:'a'}},
+        ]);
+      }else{
+        await expect(page.getByRole('radio',{name:'11:00'})).toBeVisible();
+        expect(await page.evaluate(()=>window.api.order)).toEqual([
+          'rendered destination',{original:{date:'2026-07-16',slotId:null}},
+        ]);
+      }
+    });
+  }
+}
+
+for (const activation of ['pointer','keyboard']) {
+  test(`canceling ${activation} activation of enabled Confirm suppresses the request`,async({page})=>{
+    const confirm=page.getByRole('button',{name:'Confirm appointment'});
+    await page.getByRole('radio',{name:'09:00'}).check();
+    await expect(confirm).toBeEnabled();
+    await confirm.evaluate(button=>{
+      const host=button.closest('#host');
+      host.addEventListener('click',event=>event.preventDefault(),{once:true,capture:true});
+      host.addEventListener('click',event=>{
+        window.api.confirmClick={trusted:event.isTrusted,canceled:event.defaultPrevented};
+      },{once:true});
+    });
+    const activate=()=>activation==='pointer'?confirm.click():confirm.press('Enter');
+    const read=()=>page.evaluate(()=>({
+      click:window.api.confirmClick,value:window.api.booking.value,events:window.api.events,requests:window.api.requests,
+    }));
+    await activate();
+    const selection={date:'2026-07-14',slotId:'a'};
+    const unchanged={click:{trusted:true,canceled:true},value:selection,events:[selection],requests:[]};
+    expect(await read()).toEqual(unchanged);
+    await expect(confirm).toBeEnabled();
+    await activate();
+    expect(await read()).toEqual({
+      ...unchanged,requests:[{date:'2026-07-14',slot:{id:'a',label:'09:00'},timeZone:'Europe/Stockholm'}],
+    });
+  });
+}
+
+test('changing month-view date clears a selected slot even when the new date reuses its ID',async({page})=>{
+  await page.evaluate(()=>window.api.booking.update({view:'month'}));
+  const confirm=page.getByRole('button',{name:'Confirm appointment'});
+  const oldSlot=page.getByRole('radio',{name:'09:00'});
+  const newSlot=page.getByRole('radio',{name:'11:00'});
+  const day=page.locator('.sdp-calendar__day').filter({hasText:/^16$/});
+  const read=()=>page.evaluate(()=>({value:window.api.booking.value,events:window.api.events,requests:window.api.requests}));
+  const initial={date:'2026-07-14',slotId:'a'};
+  const cleared={date:'2026-07-16',slotId:null};
+  const reselected={date:'2026-07-16',slotId:'a'};
+
+  await oldSlot.check();
+  await expect(confirm).toBeEnabled();
+  expect(await read()).toEqual({value:initial,events:[initial],requests:[]});
+  await day.click();
+  await expect(oldSlot).toHaveCount(0);
+  await expect(newSlot).toBeVisible();
+  await expect(newSlot).not.toBeChecked();
+  await expect(confirm).toBeDisabled();
+  expect(await read()).toEqual({value:cleared,events:[initial,cleared],requests:[]});
+  await newSlot.check();
+  await confirm.click();
+  expect(await read()).toEqual({
+    value:reselected,events:[initial,cleared,reselected],
+    requests:[{date:'2026-07-16',slot:{id:'a',label:'11:00'},timeZone:'Europe/Stockholm'}],
+  });
+});
+
 test('clearing the nested time selection on form reset keeps booking state in sync',async({page})=>{
  await page.evaluate(()=>{const form=document.createElement('form');document.body.append(form);form.append(document.querySelector('#host'));});
  // Moving within the same document updates the radio's native form owner.
