@@ -6,12 +6,13 @@ for(const destination of ['document','open-shadow','closed-shadow','iframe']){
    window.watchResetRoot=target=>{
     const active=new Set(),stats={added:0,removed:0,active:0};
     const add=target.addEventListener,remove=target.removeEventListener;
+    const captures=options=>options===true||options?.capture===true;
     target.addEventListener=function(type,listener,options){
-     if(type==='reset'&&options===true){active.add(listener);stats.added++;stats.active=active.size;}
+     if(type==='reset'&&captures(options)){active.add(listener);stats.added++;stats.active=active.size;}
      return add.call(this,type,listener,options);
     };
     target.removeEventListener=function(type,listener,options){
-     if(type==='reset'&&options===true&&active.delete(listener)){stats.removed++;stats.active=active.size;}
+     if(type==='reset'&&captures(options)&&active.delete(listener)){stats.removed++;stats.active=active.size;}
      return remove.call(this,type,listener,options);
     };
     return stats;
